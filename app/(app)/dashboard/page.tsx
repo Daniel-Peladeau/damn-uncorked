@@ -2,31 +2,24 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/PageHeader'
 import { WineCard } from '@/components/WineCard'
-import { getWinesForUser } from '@/lib/supabase/queries'
+import { getCollectionSummary, getWinesForUser } from '@/lib/supabase/queries'
 import { Plus, Star } from 'lucide-react'
 import { EmptyState } from '@/components/EmptyState'
 
 export default async function Dashboard() {
-  const { wines } = await getWinesForUser()
+  const [{ wines: topCandidates }, summary] = await Promise.all([
+    getWinesForUser({ sort: 'rating', limit: 3 }),
+    getCollectionSummary(),
+  ])
 
-  // getWinesForUser also returns vintages only the partner has reviewed, so
-  // rank only the ones this user has rated — otherwise an unrated bottle can
-  // fill a "top" slot.
-  const ratedWines = wines.filter((w) => w.ratings.overall)
+  // The rating sort puts vintages this user hasn't scored last, so dropping
+  // unscored ones leaves the top three (or fewer) — an unrated bottle never
+  // fills a "top" slot.
+  const topWines = topCandidates.filter((w) => w.ratings.overall !== undefined)
 
-  // Get top 3 wines sorted by rating
-  const topWines = [...ratedWines]
-    .sort((a, b) => (b.ratings.overall ?? 0) - (a.ratings.overall ?? 0))
-    .slice(0, 3)
-
-  // A fresh sign-in (or one with no reviews yet) has no rated wines — guard
-  // against dividing by zero instead of rendering "NaN/10".
-  const averageRating = ratedWines.length
-    ? (
-        ratedWines.reduce((acc, w) => acc + (w.ratings.overall ?? 0), 0) /
-        ratedWines.length
-      ).toFixed(1)
-    : null
+  // null with no reviews yet — shown as "—" instead of "NaN/10".
+  const averageRating =
+    summary.myAverageOverall === null ? null : summary.myAverageOverall.toFixed(1)
 
   return (
     <div className="space-y-8">
@@ -103,7 +96,7 @@ export default async function Dashboard() {
         <div className="rounded-lg border border-border bg-card p-6">
           <div className="text-sm text-muted-foreground">Total Wines</div>
           <div className="mt-2 text-3xl font-bold text-foreground">
-            {wines.length}
+            {summary.totalCount}
           </div>
         </div>
         <div className="rounded-lg border border-border bg-card p-6">
@@ -115,7 +108,7 @@ export default async function Dashboard() {
         <div className="rounded-lg border border-border bg-card p-6">
           <div className="text-sm text-muted-foreground">Would Buy Again</div>
           <div className="mt-2 text-3xl font-bold text-foreground">
-            {wines.filter((w) => w.wouldBuyAgain).length}
+            {summary.buyAgainCount}
           </div>
         </div>
       </div>

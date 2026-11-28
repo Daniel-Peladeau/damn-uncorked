@@ -405,7 +405,54 @@ export type Database = {
       }
     }
     Functions: {
-      [_ in never]: never
+      f_unaccent: { Args: { "": string }; Returns: string }
+      search_wines: {
+        Args: {
+          p_buy_again?: boolean
+          p_cursor_id?: string
+          p_cursor_key?: string
+          p_cursor_null?: boolean
+          p_limit?: number
+          p_query?: string
+          p_sort?: string
+          p_status?: string
+          p_types?: Database["public"]["Enums"]["wine_type"][]
+        }
+        Returns: {
+          appearance: number
+          country: string
+          created_at: string
+          finish: number
+          food_pairing: string
+          grapes: string[]
+          id: string
+          match_count: number
+          nose: number
+          overall: number
+          palate: number
+          region: string
+          reviewed_by_me: boolean
+          reviewed_by_partner: boolean
+          sort_key: string
+          sort_null: boolean
+          tasting_notes: string
+          value: number
+          vintage_year: number
+          wine_name: string
+          wine_type: Database["public"]["Enums"]["wine_type"]
+          winery_name: string
+          would_buy_again: boolean
+        }[]
+      }
+      wine_collection_summary: {
+        Args: never
+        Returns: {
+          buy_again_count: number
+          logged_types: Database["public"]["Enums"]["wine_type"][]
+          my_avg_overall: number
+          total_count: number
+        }[]
+      }
     }
     Enums: {
       grape_color: "white" | "rosé" | "red" | "other"
