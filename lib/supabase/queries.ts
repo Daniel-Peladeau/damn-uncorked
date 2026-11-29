@@ -1,85 +1,108 @@
 import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import { WINE_TYPES, type Wine, type WineType } from '@/lib/types/wine'
 import type { SortOption } from '@/lib/types/sort'
-import { hasActiveFilters, type WineFilters } from '@/lib/types/filters'
-import { WINE_SELECT, mapRowToWine, type WineVintageRow } from '@/lib/supabase/wine-rows'
-import { matchesFilters, matchesSearch } from '@/lib/wines/match'
+import type { WineFilters } from '@/lib/types/filters'
+import { mapSearchRowToWine, type SearchWineRow } from '@/lib/supabase/wine-rows'
+import { decodeCursor, encodeCursor } from '@/lib/wines/cursor'
 
-export type WineList = {
+// 24 fills whole rows of both the 2- and 3-column grids.
+export const WINE_PAGE_SIZE = 24
+
+export type WinePage = {
   wines: Wine[]
-  // Size and types of the whole collection, before search/filters, so the
-  // page can tell "nothing logged yet" from "nothing matches" and offer
-  // only the type chips that would return something.
-  totalCount: number
-  loggedTypes: WineType[]
+  // Rows matching the search + filters across every page, not just this one.
+  matchCount: number
+  // Pass back to fetch the page after this one; null when this is the last.
+  nextCursor: string | null
 }
 
-const EMPTY_WINE_LIST: WineList = { wines: [], totalCount: 0, loggedTypes: [] }
-
-export async function getWinesForUser(
-  sortBy: SortOption = 'recent',
-  search?: string,
+export type WinePageRequest = {
+  sort?: SortOption
+  search?: string
   filters?: WineFilters
-): Promise<WineList> {
-  const supabase = await createClient()
+  cursor?: string
+  limit?: number
+}
+
+const EMPTY_PAGE: WinePage = { wines: [], matchCount: 0, nextCursor: null }
+
+// Search (accent-insensitive, across name/winery/region/country/grape/type),
+// filters, sort and keyset pagination all run in the search_wines RPC, which
+// is SECURITY INVOKER so the caller's RLS still applies.
+export async function getWinesForUser({
+  sort = 'recent',
+  search,
+  filters,
+  cursor,
+  limit = WINE_PAGE_SIZE,
+}: WinePageRequest = {}): Promise<WinePage> {
   const user = await getCurrentUser()
-  if (!user) return EMPTY_WINE_LIST
+  if (!user) return EMPTY_PAGE
+  const supabase = await createClient()
 
-  const baseQuery = supabase.from('wine_vintages').select(WINE_SELECT).eq('reviews.user_id', user.id)
+  const after = decodeCursor(cursor)
+  const query = search?.trim()
 
-  // "vintage" and "recent" are genuine top-level wine_vintages columns, so
-  // Postgrest can sort them at the database level. "rating" can't be pushed
-  // down the same way: reviews is a one-to-many embed at the schema level
-  // (many users could in principle review the same vintage), so Postgrest's
-  // foreignTable ordering only reorders each row's embedded reviews array —
-  // not the top-level rows — even though the .eq('reviews.user_id', ...)
-  // filter above collapses it to at most one review per row in practice.
-  // Sorted in JS below instead, after each row is mapped down to that one
-  // (or zero) review.
-  const query =
-    sortBy === 'vintage' || sortBy === 'vintage-old'
-      ? baseQuery.order('vintage_year', { ascending: sortBy === 'vintage-old', nullsFirst: false })
-      : baseQuery.order('created_at', { ascending: false })
-
-  const { data, error } = await query.returns<WineVintageRow[]>()
+  const { data, error } = await supabase
+    .rpc('search_wines', {
+      p_sort: sort,
+      p_limit: limit,
+      ...(query ? { p_query: query } : {}),
+      ...(filters?.types.length ? { p_types: filters.types } : {}),
+      ...(filters?.buyAgain ? { p_buy_again: true } : {}),
+      ...(filters?.status ? { p_status: filters.status } : {}),
+      ...(after ? { p_cursor_null: after.sortNull, p_cursor_key: after.sortKey, p_cursor_id: after.id } : {}),
+    })
+    .returns<SearchWineRow[]>()
 
   if (error) throw error
 
-  // Search filters across name/winery/region/grape/type, which straddles
-  // three levels of embedded relation (wines, wineries, and the doubly-
-  // nested wine_grapes -> grapes) — not something a single Postgrest .or()
-  // can express cleanly. Filtered in JS after mapping instead, same
-  // reasoning as the rating sort below. The filter chips run here too
-  // rather than as Postgrest filters: the full list is already in hand to
-  // compute loggedTypes, and keeping every narrowing step in one place
-  // leaves a single spot for #80 to move into SQL.
-  const allWines = (data ?? []).map((row) => mapRowToWine(row, user.id))
-  let wines = allWines
-
-  if (search) {
-    wines = wines.filter((wine) => matchesSearch(wine, search))
-  }
-
-  if (filters && hasActiveFilters(filters)) {
-    wines = wines.filter((wine) => matchesFilters(wine, filters))
-  }
-
-  if (sortBy === 'rating') {
-    // Wines this user hasn't rated yet (ratings.overall undefined) sort
-    // last, matching the nullsFirst: false behavior used for the
-    // database-level sorts above.
-    wines.sort((a, b) => (b.ratings.overall ?? -Infinity) - (a.ratings.overall ?? -Infinity))
-  } else if (sortBy === 'rating-low') {
-    // Unrated wines still sort last here, not first — "lowest rated" means
-    // the lowest scores, not wines with no score at all.
-    wines.sort((a, b) => (a.ratings.overall ?? Infinity) - (b.ratings.overall ?? Infinity))
-  }
-
-  const typesInLog = new Set(allWines.map((wine) => wine.type))
+  const rows = data ?? []
+  const wines = rows.map(mapSearchRowToWine).filter((wine): wine is Wine => wine !== null)
+  const last = rows.at(-1)
 
   return {
     wines,
-    totalCount: allWines.length,
-    loggedTypes: WINE_TYPES.filter((type) => typesInLog.has(type)),
+    // Every row carries the same window count; a page past the end has no
+    // rows to read it from, but then nothing is shown anyway.
+    matchCount: rows[0]?.match_count ?? 0,
+    nextCursor:
+      rows.length === limit && last?.id && last.sort_key !== null && last.sort_null !== null
+        ? encodeCursor({ sortNull: last.sort_null, sortKey: last.sort_key, id: last.id })
+        : null,
+  }
+}
+
+export type CollectionSummary = {
+  // Every logged vintage, before any search/filter — tells "nothing logged
+  // yet" apart from "nothing matches".
+  totalCount: number
+  // Only types that would return something, for the filter chips.
+  loggedTypes: WineType[]
+  myAverageOverall: number | null
+  buyAgainCount: number
+}
+
+const EMPTY_SUMMARY: CollectionSummary = { totalCount: 0, loggedTypes: [], myAverageOverall: null, buyAgainCount: 0 }
+
+export async function getCollectionSummary(): Promise<CollectionSummary> {
+  const user = await getCurrentUser()
+  if (!user) return EMPTY_SUMMARY
+  const supabase = await createClient()
+
+  const { data, error } = await supabase.rpc('wine_collection_summary').maybeSingle()
+
+  if (error) throw error
+  if (!data) return EMPTY_SUMMARY
+
+  // Same nullability caveat as search_wines: avg() is null with no reviews.
+  const average = data.my_avg_overall as number | null
+  const types = new Set(data.logged_types ?? [])
+
+  return {
+    totalCount: data.total_count ?? 0,
+    loggedTypes: WINE_TYPES.filter((type) => types.has(type)),
+    myAverageOverall: average,
+    buyAgainCount: data.buy_again_count ?? 0,
   }
 }

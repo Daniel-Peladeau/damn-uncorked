@@ -62,7 +62,7 @@ export async function deleteReview(
   // Stays on the wine detail page — revalidate it so the deleted review
   // disappears and the "add your review" prompt reappears without a full
   // reload. Also revalidate /wines and /dashboard: both derive this user's
-  // rating badge/average from the same review row (see getWinesForUser in
+  // rating badge/average from the same review row (see getWinesForUser/getCollectionSummary in
   // lib/supabase/queries.ts), so either page could otherwise show a stale
   // rating for a review that no longer exists.
   revalidatePath(`/wines/${vintageId}`)

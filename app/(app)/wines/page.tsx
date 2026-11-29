@@ -2,11 +2,11 @@ import { Suspense } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/PageHeader'
-import { WineCard } from '@/components/WineCard'
+import { WineList } from '@/components/WineList'
 import { SortControl } from '@/components/SortControl'
 import { WineSearch } from '@/components/WineSearch'
 import { FilterChips } from '@/components/FilterChips'
-import { getWinesForUser } from '@/lib/supabase/queries'
+import { getCollectionSummary, getWinesForUser } from '@/lib/supabase/queries'
 import { isSortOption } from '@/lib/types/sort'
 import { hasActiveFilters, parseWineFilters, type WineFilterParams } from '@/lib/types/filters'
 import { Plus, Wine } from 'lucide-react'
@@ -22,12 +22,25 @@ export default async function WinesPage({ searchParams }: WinesPageProps) {
   // Next.js actually delivers a repeated URL param (e.g. a hand-crafted
   // ?q=a&q=b) as string[] at runtime, regardless of this type's `?string`
   // declaration — narrow defensively rather than let a non-string reach
-  // matchesSearch's .trim() call.
+  // the search query's .trim() call.
   const q = typeof params.q === 'string' ? params.q : undefined
   const sortBy = isSortOption(sort) ? sort : 'recent'
   const filters = parseWineFilters(params)
   const filtered = hasActiveFilters(filters)
-  const { wines, totalCount, loggedTypes } = await getWinesForUser(sortBy, q, filters)
+  const [page, { totalCount, loggedTypes }] = await Promise.all([
+    getWinesForUser({ sort: sortBy, search: q, filters }),
+    getCollectionSummary(),
+  ])
+  const { wines, matchCount, nextCursor } = page
+  // Canonical (already-parsed) values, so "Load more" asks for exactly the
+  // list this page rendered.
+  const listParams = {
+    sort: sortBy,
+    q,
+    type: filters.types.length ? filters.types.join(',') : undefined,
+    buy: filters.buyAgain ? '1' : undefined,
+    status: filters.status ?? undefined,
+  }
   const noun = (count: number) => (count === 1 ? 'wine' : 'wines')
 
   return (
@@ -36,7 +49,7 @@ export default async function WinesPage({ searchParams }: WinesPageProps) {
         title="Your Wine Collection"
         description={
           q || filtered
-            ? `${wines.length} matching ${noun(wines.length)}`
+            ? `${matchCount} matching ${noun(matchCount)}`
             : `${totalCount} ${noun(totalCount)} logged`
         }
         action={
@@ -82,11 +95,13 @@ export default async function WinesPage({ searchParams }: WinesPageProps) {
           {filtered ? (q ? ' with these filters.' : ' these filters.') : '.'}
         </p>
       ) : (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {wines.map((wine) => (
-            <WineCard key={wine.id} wine={wine} />
-          ))}
-        </div>
+        <WineList
+          key={JSON.stringify([listParams, wines.map((wine) => wine.id)])}
+          initialWines={wines}
+          initialCursor={nextCursor}
+          matchCount={matchCount}
+          params={listParams}
+        />
       )}
     </div>
   )
