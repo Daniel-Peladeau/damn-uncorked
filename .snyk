@@ -1,0 +1,14 @@
+# Snyk (https://snyk.io) policy file, patches or ignores known vulnerabilities.
+version: v1.25.1
+# ignores vulnerabilities until expiry date; change duration by modifying expiry date
+ignore:
+  SNYK-JS-LEAFLET-16427276:
+    - '*':
+        reason: >-
+          Not exploitable here: bindPopup is never called with an HTML string.
+          Popups are rendered by react-leaflet as React children (escaped), and
+          the divIcon HTML is a static SVG. No fixed Leaflet release exists.
+          Recheck at expiry.
+        expires: 2027-03-01T00:00:00.000Z
+        created: 2026-12-01T18:32:37.886Z
+patch: {}
