@@ -62,7 +62,7 @@ export function Sidebar({ currentPath, userEmail, displayName }: SidebarProps) {
           </DropdownMenuTrigger>
           <AccountMenuContent userEmail={userEmail} />
         </DropdownMenu>
-        <p className="mt-2 px-2 text-xs text-muted-foreground">v0.1.0</p>
+        <p className="mt-2 px-2 text-xs text-muted-foreground">v0.9.0</p>
       </div>
     </aside>
   )
