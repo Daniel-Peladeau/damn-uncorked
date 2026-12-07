@@ -68,7 +68,7 @@ export default async function WineDetailPage({ params }: WineDetailPageProps) {
   const { data: reviews, error: reviewsError } = await supabase
     .from('reviews')
     .select(
-      'id, wine_vintage_id, user_id, appearance, nose, palate, finish, value, overall, tasting_notes, food_pairing, would_buy_again, occasion, created_at'
+      'id, wine_vintage_id, user_id, appearance, nose, palate, finish, value, overall, tasting_notes, food_pairing, would_buy_again, occasion, price_paid, currency, purchase_location, tasted_on, created_at'
     )
     .eq('wine_vintage_id', vintage.id)
     .order('created_at', { ascending: true })

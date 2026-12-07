@@ -7,13 +7,27 @@ import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/PageHeader'
 import { RatingFields } from '@/components/forms/RatingFields'
 import { ReviewNotesFields } from '@/components/forms/ReviewNotesFields'
+import { PurchaseFields } from '@/components/forms/PurchaseFields'
 import { ArrowLeft } from 'lucide-react'
 import { saveReview, type ReviewFormState } from './actions'
 import type { Database } from '@/lib/types/database'
 
 type ExistingReview = Pick<
   Database['public']['Tables']['reviews']['Row'],
-  'appearance' | 'nose' | 'palate' | 'finish' | 'value' | 'overall' | 'tasting_notes' | 'food_pairing' | 'occasion' | 'would_buy_again'
+  | 'appearance'
+  | 'nose'
+  | 'palate'
+  | 'finish'
+  | 'value'
+  | 'overall'
+  | 'tasting_notes'
+  | 'food_pairing'
+  | 'occasion'
+  | 'would_buy_again'
+  | 'price_paid'
+  | 'currency'
+  | 'purchase_location'
+  | 'tasted_on'
 >
 
 const initialState: ReviewFormState = { error: null }
@@ -73,6 +87,8 @@ export function ReviewForm({
           </div>
 
           <ReviewNotesFields defaults={existingReview} />
+
+          <PurchaseFields defaults={existingReview} />
 
           <div className="flex gap-4 border-t border-border pt-6">
             <Button variant="outline" className="flex-1" asChild>

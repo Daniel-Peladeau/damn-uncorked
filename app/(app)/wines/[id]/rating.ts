@@ -1,8 +1,7 @@
 import type { Database } from '@/lib/types/database'
 
 // Narrowed to just the columns the detail page's query selects — the full
-// table Row also has currency/price_paid/purchase_location/tasted_on/
-// updated_at, which aren't fetched there.
+// table Row also has updated_at, which isn't fetched there.
 export type Review = Pick<
   Database['public']['Tables']['reviews']['Row'],
   | 'id'
@@ -18,6 +17,10 @@ export type Review = Pick<
   | 'food_pairing'
   | 'would_buy_again'
   | 'occasion'
+  | 'price_paid'
+  | 'currency'
+  | 'purchase_location'
+  | 'tasted_on'
   | 'created_at'
 >
 

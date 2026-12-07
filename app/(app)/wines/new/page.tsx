@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { PageHeader } from '@/components/PageHeader'
 import { RatingFields } from '@/components/forms/RatingFields'
 import { ReviewNotesFields } from '@/components/forms/ReviewNotesFields'
+import { PurchaseFields } from '@/components/forms/PurchaseFields'
 import { WineTypeField } from '@/components/forms/WineTypeField'
 import { WineryLocationSearch } from '@/components/WineryLocationSearch'
 import { ArrowLeft } from 'lucide-react'
@@ -115,6 +116,8 @@ export default function AddWinePage() {
           </div>
 
           <ReviewNotesFields />
+
+          <PurchaseFields />
 
           <div className="flex gap-4 border-t border-border pt-6">
             <Button variant="outline" className="flex-1" asChild>
