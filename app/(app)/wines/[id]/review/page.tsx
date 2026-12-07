@@ -37,7 +37,7 @@ export default async function ReviewPage({ params }: ReviewPageProps) {
 
   const { data: existingReview, error: reviewError } = await supabase
     .from('reviews')
-    .select('appearance, nose, palate, finish, value, overall, tasting_notes, food_pairing, occasion, would_buy_again')
+    .select('appearance, nose, palate, finish, value, overall, tasting_notes, food_pairing, occasion, would_buy_again, price_paid, currency, purchase_location, tasted_on')
     .eq('wine_vintage_id', id)
     .eq('user_id', user.id)
     .maybeSingle()

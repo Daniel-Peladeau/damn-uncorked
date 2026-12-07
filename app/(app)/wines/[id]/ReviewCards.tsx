@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { DeleteReviewButton } from './DeleteControls'
 import { RatingBreakdown } from './RatingBreakdown'
 import type { Review } from './rating'
+import { formatPurchaseLine } from '@/lib/reviews/purchase'
 
 export function PromptReviewCard({ vintageId, className }: { vintageId: string; className?: string }) {
   return (
@@ -33,11 +34,15 @@ export function ReviewCard({
   className?: string
 }) {
   const title = isOwnReview ? 'Your Review' : reviewerName ? `${reviewerName}'s Review` : 'Their Review'
+  const purchaseLine = formatPurchaseLine(review)
 
   return (
     <div className={`rounded-lg border border-border bg-card p-6 ${className ?? ''}`}>
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+          {purchaseLine && <p className="text-sm text-muted-foreground">{purchaseLine}</p>}
+        </div>
         {isOwnReview && (
           <div className="flex items-center gap-1">
             <Button variant="ghost" size="sm" asChild>

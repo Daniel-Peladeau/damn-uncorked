@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import { getTrimmedString, INVALID_RATINGS_ERROR, parseReviewFields } from '@/lib/reviews/validation'
+import { getTrimmedString, parseReviewFields } from '@/lib/reviews/validation'
 import { parseWineFields } from '@/lib/wines/form'
 import { resolveWinery } from '@/lib/wines/winery'
 import { resolveWine } from '@/lib/wines/wine'
@@ -42,10 +42,11 @@ export async function createWineEntry(
     getTrimmedString(formData, 'wineryLng')
   )
 
-  const review = parseReviewFields(formData)
-  if (!review) {
-    return { error: INVALID_RATINGS_ERROR }
+  const parsedReview = parseReviewFields(formData)
+  if (!parsedReview.ok) {
+    return { error: parsedReview.error }
   }
+  const review = parsedReview.fields
 
   const supabase = await createClient()
 

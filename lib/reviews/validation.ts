@@ -1,3 +1,5 @@
+import { isCurrency, todayInAppTimeZone } from './purchase'
+
 // Shared by every server action that accepts review-field form data
 // (wine entry, review create/edit) — kept in one place so the validation
 // rules (and the reasoning behind them) can't drift between the two.
@@ -48,11 +50,49 @@ export type ReviewFields = {
   food_pairing: string | null
   occasion: string | null
   would_buy_again: boolean
+  price_paid: number | null
+  currency: string | null
+  purchase_location: string | null
+  tasted_on: string | null
 }
 
-// Returns null if any rating is missing or out of range — callers show
-// INVALID_RATINGS_ERROR. A form without an `occasion` field yields null for it.
-export function parseReviewFields(formData: FormData): ReviewFields | null {
+const MAX_PRICE = 100_000
+const MAX_LOCATION_LENGTH = 200
+
+type ParseResult<T> = { ok: true; value: T } | { ok: false; error: string }
+
+// Canonical decimal only (no sign, exponent or more than 2 decimals), for
+// the same reason as parseCanonicalInteger: the action is reachable without
+// the UI's number input.
+function parsePrice(raw: string): ParseResult<number | null> {
+  if (raw.length === 0) return { ok: true, value: null }
+  if (!/^\d+(\.\d{1,2})?$/.test(raw) || Number(raw) >= MAX_PRICE) {
+    return { ok: false, error: 'Price must be an amount of 0 or more with up to 2 decimals.' }
+  }
+  return { ok: true, value: Number(raw) }
+}
+
+function parseTastedOn(raw: string): ParseResult<string | null> {
+  if (raw.length === 0) return { ok: true, value: null }
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw)
+  // Round-trip through Date.UTC to reject impossible dates like 2026-02-30.
+  const date = match ? new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))) : null
+  if (!date || date.toISOString().slice(0, 10) !== raw) {
+    return { ok: false, error: 'Please enter a valid date tasted.' }
+  }
+  // Both are YYYY-MM-DD, so string comparison orders them correctly.
+  if (raw > todayInAppTimeZone()) {
+    return { ok: false, error: "Date tasted can't be in the future." }
+  }
+  return { ok: true, value: raw }
+}
+
+// Fails with INVALID_RATINGS_ERROR if any rating is missing or out of range,
+// or with a field-specific message for a bad price/currency/location/date.
+// A form without an `occasion` field yields null for it.
+export function parseReviewFields(
+  formData: FormData
+): { ok: true; fields: ReviewFields } | { ok: false; error: string } {
   const appearance = getRating(formData, 'appearance', 1, 5)
   const nose = getRating(formData, 'nose', 1, 5)
   const palate = getRating(formData, 'palate', 1, 5)
@@ -68,19 +108,48 @@ export function parseReviewFields(formData: FormData): ReviewFields | null {
     value === null ||
     overall === null
   ) {
-    return null
+    return { ok: false, error: INVALID_RATINGS_ERROR }
   }
 
+  const price = parsePrice(getTrimmedString(formData, 'pricePaid'))
+  if (!price.ok) return price
+
+  // Only meaningful alongside a price; without one it's just the select's
+  // default, so it isn't stored.
+  let currency: string | null = null
+  if (price.value !== null) {
+    const rawCurrency = getTrimmedString(formData, 'currency')
+    if (!isCurrency(rawCurrency)) {
+      return { ok: false, error: 'Please choose a valid currency.' }
+    }
+    currency = rawCurrency
+  }
+
+  const purchaseLocation = getOptionalText(formData, 'purchaseLocation')
+  if (purchaseLocation !== null && purchaseLocation.length > MAX_LOCATION_LENGTH) {
+    return { ok: false, error: `Where bought must be ${MAX_LOCATION_LENGTH} characters or fewer.` }
+  }
+
+  const tastedOn = parseTastedOn(getTrimmedString(formData, 'tastedOn'))
+  if (!tastedOn.ok) return tastedOn
+
   return {
-    appearance,
-    nose,
-    palate,
-    finish,
-    value,
-    overall,
-    tasting_notes: getOptionalText(formData, 'tastingNotes'),
-    food_pairing: getOptionalText(formData, 'foodPairing'),
-    occasion: getOptionalText(formData, 'occasion'),
-    would_buy_again: formData.get('wouldBuyAgain') === 'on',
+    ok: true,
+    fields: {
+      appearance,
+      nose,
+      palate,
+      finish,
+      value,
+      overall,
+      tasting_notes: getOptionalText(formData, 'tastingNotes'),
+      food_pairing: getOptionalText(formData, 'foodPairing'),
+      occasion: getOptionalText(formData, 'occasion'),
+      would_buy_again: formData.get('wouldBuyAgain') === 'on',
+      price_paid: price.value,
+      currency,
+      purchase_location: purchaseLocation,
+      tasted_on: tastedOn.value,
+    },
   }
 }

@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import { INVALID_RATINGS_ERROR, parseReviewFields } from '@/lib/reviews/validation'
+import { parseReviewFields } from '@/lib/reviews/validation'
 import { logError } from '@/lib/log'
 
 export type ReviewFormState = {
@@ -21,10 +21,11 @@ export async function saveReview(
   _prevState: ReviewFormState,
   formData: FormData
 ): Promise<ReviewFormState> {
-  const review = parseReviewFields(formData)
-  if (!review) {
-    return { error: INVALID_RATINGS_ERROR }
+  const parsedReview = parseReviewFields(formData)
+  if (!parsedReview.ok) {
+    return { error: parsedReview.error }
   }
+  const review = parsedReview.fields
 
   const supabase = await createClient()
 
