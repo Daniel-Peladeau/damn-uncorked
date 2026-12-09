@@ -1,11 +1,19 @@
+import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import { EditWineForm } from './EditWineForm'
 import { WineBreadcrumbLabel } from '@/components/layout/BreadcrumbLabels'
 import { logError } from '@/lib/log'
+import { getWineTitle } from '@/lib/supabase/wine-title'
 
 interface EditWinePageProps {
   params: Promise<{ id: string }>
+}
+
+export async function generateMetadata({ params }: EditWinePageProps): Promise<Metadata> {
+  const { id } = await params
+  const title = await getWineTitle(id)
+  return { title: `Edit ${title}` }
 }
 
 export default async function EditWinePage({ params }: EditWinePageProps) {

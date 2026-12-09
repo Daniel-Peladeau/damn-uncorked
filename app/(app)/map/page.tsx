@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { MapPin, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -5,6 +6,8 @@ import { EmptyState } from '@/components/EmptyState'
 import { PageHeader } from '@/components/PageHeader'
 import { WineryMapLoader } from '@/components/WineryMapLoader'
 import { getWineriesWithLocations } from '@/lib/supabase/wineries'
+
+export const metadata: Metadata = { title: 'Winery Map' }
 
 export default async function MapPage() {
   const wineries = await getWineriesWithLocations()

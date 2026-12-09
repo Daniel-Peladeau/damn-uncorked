@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/PageHeader'
@@ -9,10 +10,17 @@ import { WineBreadcrumbLabel } from '@/components/layout/BreadcrumbLabels'
 import { WineDetailsCard } from './WineDetailsCard'
 import { ReviewsSection } from './ReviewsSection'
 import { logError } from '@/lib/log'
+import { getWineTitle } from '@/lib/supabase/wine-title'
 import { getDisplayNamesByIds } from '@/lib/supabase/profiles'
 
 interface WineDetailPageProps {
   params: Promise<{ id: string }>
+}
+
+export async function generateMetadata({ params }: WineDetailPageProps): Promise<Metadata> {
+  const { id } = await params
+  const title = await getWineTitle(id)
+  return { title }
 }
 
 export default async function WineDetailPage({ params }: WineDetailPageProps) {

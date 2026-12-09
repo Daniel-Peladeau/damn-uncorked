@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
@@ -11,6 +12,8 @@ import { isSortOption } from '@/lib/types/sort'
 import { hasActiveFilters, parseWineFilters, type WineFilterParams } from '@/lib/types/filters'
 import { Plus, Wine } from 'lucide-react'
 import { EmptyState } from '@/components/EmptyState'
+
+export const metadata: Metadata = { title: 'Wines' }
 
 interface WinesPageProps {
   searchParams: Promise<{ sort?: string; q?: string } & WineFilterParams>

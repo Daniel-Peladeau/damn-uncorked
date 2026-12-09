@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/PageHeader'
@@ -5,6 +6,8 @@ import { WineCard } from '@/components/WineCard'
 import { getCollectionSummary, getWinesForUser } from '@/lib/supabase/queries'
 import { Plus, Star } from 'lucide-react'
 import { EmptyState } from '@/components/EmptyState'
+
+export const metadata: Metadata = { title: 'Dashboard' }
 
 export default async function Dashboard() {
   const [{ wines: topCandidates }, summary] = await Promise.all([

@@ -1,8 +1,11 @@
+import type { Metadata } from 'next'
 import { PageHeader } from '@/components/PageHeader'
 import { getCurrentUser } from '@/lib/supabase/server'
 import { getMyProfile } from '@/lib/supabase/profiles'
 import { fallbackDisplayName, initialOf } from '@/lib/profiles/display-name'
 import { ProfileForm } from './ProfileForm'
+
+export const metadata: Metadata = { title: 'Profile' }
 
 export default async function ProfilePage() {
   const [user, profile] = await Promise.all([getCurrentUser(), getMyProfile()])
