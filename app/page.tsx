@@ -1,8 +1,15 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { Wine, Star, MapPin } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { getCurrentUser } from '@/lib/supabase/server'
+import { SITE_NAME } from '@/lib/metadata/site'
+
+export const metadata: Metadata = {
+  title: { absolute: `${SITE_NAME} · Wine Journal` },
+  robots: { index: true, follow: false },
+}
 
 export default async function Home() {
   const user = await getCurrentUser()

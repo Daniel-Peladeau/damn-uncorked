@@ -41,7 +41,9 @@ export const config = {
     // every path merely starting with "auth" (e.g. `/authenticate`).
     // The trailing `|$` excludes the exact root path: `$` asserts
     // end-of-string at the position right after the leading `/`, which is
-    // true only when nothing follows it. All other paths are unaffected.
-    '/((?!_next/static|_next/image|favicon.ico|auth(?:/|$)|$).*)',
+    // true only when nothing follows it. `robots.txt` and the root
+    // `opengraph-image` are public so link-preview bots can fetch them; both
+    // are anchored with `$` so nothing under those names is exposed.
+    '/((?!_next/static|_next/image|favicon.ico|auth(?:/|$)|robots\\.txt$|opengraph-image$|$).*)',
   ],
 }

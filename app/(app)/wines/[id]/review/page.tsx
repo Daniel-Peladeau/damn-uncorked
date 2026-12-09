@@ -1,11 +1,19 @@
+import type { Metadata } from 'next'
 import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import { ReviewForm } from './ReviewForm'
 import { WineBreadcrumbLabel } from '@/components/layout/BreadcrumbLabels'
 import { logError } from '@/lib/log'
+import { getWineTitle } from '@/lib/supabase/wine-title'
 
 interface ReviewPageProps {
   params: Promise<{ id: string }>
+}
+
+export async function generateMetadata({ params }: ReviewPageProps): Promise<Metadata> {
+  const { id } = await params
+  const title = await getWineTitle(id)
+  return { title: `Review ${title}` }
 }
 
 export default async function ReviewPage({ params }: ReviewPageProps) {

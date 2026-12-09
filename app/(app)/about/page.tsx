@@ -1,4 +1,7 @@
+import type { Metadata } from 'next'
 import { PageHeader } from '@/components/PageHeader'
+
+export const metadata: Metadata = { title: 'About' }
 
 export default function AboutPage() {
   return (

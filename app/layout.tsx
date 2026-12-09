@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Jost, Newsreader } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/metadata/site";
 
 // Cellar Journal type (#120): Newsreader for headings and tasting notes,
 // Jost for UI text, Geist Mono for vintages and numbers.
@@ -22,9 +23,16 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// Private by default: only the landing page (app/page.tsx) opts back in to
+// indexing. Pages set a short `title` that the template suffixes.
 export const metadata: Metadata = {
-  title: "DamnUncorked - Wine Logger",
-  description: "A private wine logging, rating, and research site",
+  metadataBase: siteUrl(),
+  title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  robots: { index: false, follow: false },
+  openGraph: { type: "website", siteName: SITE_NAME, title: SITE_NAME, description: SITE_DESCRIPTION },
+  twitter: { card: "summary_large_image", title: SITE_NAME, description: SITE_DESCRIPTION },
 };
 
 // viewport-fit=cover lets the mobile BottomNav pad itself for the iPhone home
