@@ -78,6 +78,7 @@ Check boxes as items are completed. Claude Code reads this file at the start of 
 - [x] Delete wine (with confirmation) — limited to whoever logged it (GitHub issue #63)
 - [x] Edit a wine's details after creation (GitHub issue #66)
 - [x] Live winery location search when adding a wine, not just post-save geocoding (GitHub issue #68)
+- [x] Value insights on the dashboard — best rated under $25 and average spend per bottle, by type; hidden until 3+ priced reviews (GitHub issue #135)
 
 ---
 
