@@ -405,6 +405,18 @@ export type Database = {
       }
     }
     Functions: {
+      best_value_wines: {
+        Args: { p_currency?: string; p_limit?: number; p_max_price?: number }
+        Returns: {
+          overall: number
+          price_paid: number
+          vintage_id: string
+          vintage_year: number
+          wine_name: string
+          wine_type: Database["public"]["Enums"]["wine_type"]
+          winery_name: string
+        }[]
+      }
       f_unaccent: { Args: { "": string }; Returns: string }
       search_wines: {
         Args: {
@@ -442,6 +454,14 @@ export type Database = {
           wine_type: Database["public"]["Enums"]["wine_type"]
           winery_name: string
           would_buy_again: boolean
+        }[]
+      }
+      value_spend_by_type: {
+        Args: { p_currency?: string }
+        Returns: {
+          priced_count: number
+          total_spent: number
+          wine_type: Database["public"]["Enums"]["wine_type"]
         }[]
       }
       wine_collection_summary: {

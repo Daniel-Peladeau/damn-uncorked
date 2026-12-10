@@ -3,16 +3,18 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/PageHeader'
 import { WineCard } from '@/components/WineCard'
-import { getCollectionSummary, getWinesForUser } from '@/lib/supabase/queries'
+import { getCollectionSummary, getValueInsights, getWinesForUser } from '@/lib/supabase/queries'
 import { Plus, Star } from 'lucide-react'
 import { EmptyState } from '@/components/EmptyState'
+import { ValueInsights } from '@/components/ValueInsights'
 
 export const metadata: Metadata = { title: 'Dashboard' }
 
 export default async function Dashboard() {
-  const [{ wines: topCandidates }, summary] = await Promise.all([
+  const [{ wines: topCandidates }, summary, valueInsights] = await Promise.all([
     getWinesForUser({ sort: 'rating', limit: 3 }),
     getCollectionSummary(),
+    getValueInsights(),
   ])
 
   // The rating sort puts vintages this user hasn't scored last, so dropping
@@ -69,6 +71,9 @@ export default async function Dashboard() {
           </div>
         )}
       </div>
+
+      {/* Value insights — renders nothing until there are enough priced reviews */}
+      <ValueInsights insights={valueInsights} />
 
       {/* About Section */}
       <div className="rounded-lg border border-border bg-card p-8">
