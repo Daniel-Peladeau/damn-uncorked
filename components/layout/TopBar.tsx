@@ -60,7 +60,7 @@ export function TopBar({ currentPath, onOpenSearch }: TopBarProps) {
   const collapsible = crumbs.length > 2
 
   return (
-    <header className="flex h-16 shrink-0 items-center border-b border-border bg-card px-4 md:px-6">
+    <header className="flex h-16 shrink-0 items-center border-b border-border bg-card px-4 [view-transition-name:app-topbar] md:px-6">
       <Breadcrumb className="min-w-0">
         <BreadcrumbList className="flex-nowrap">
           {crumbs.map((crumb, i) => {

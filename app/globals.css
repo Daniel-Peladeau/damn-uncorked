@@ -259,3 +259,71 @@ div.leaflet-container {
     scroll-behavior: auto !important;
   }
 }
+
+/* View transitions (#139). React's <ViewTransition> drives these on route
+   navigations; browsers without the API just navigate normally. */
+
+/* Taps during a transition reach the live page instead of the overlay. */
+::view-transition {
+  pointer-events: none;
+}
+
+/* Wine card → wine page: label tile and name morph into the page header. */
+::view-transition-group(.morph) {
+  animation-duration: 300ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+::view-transition-image-pair(.morph) {
+  animation-name: vt-via-blur;
+}
+@keyframes vt-via-blur {
+  30% {
+    filter: blur(2px);
+  }
+}
+
+/* Every other route change: a quick opacity cross-fade, no movement. */
+::view-transition-old(.page-fade) {
+  animation: 120ms ease-out both vt-fade-out;
+}
+::view-transition-new(.page-fade) {
+  animation: 180ms ease-in 60ms both vt-fade-in;
+}
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The top bar and mobile bottom nav stay put, above the content and any
+   morphing tile. The old snapshot is hidden so the two never double up. */
+::view-transition-group(app-topbar),
+::view-transition-group(app-bottomnav) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(app-topbar),
+::view-transition-old(app-bottomnav) {
+  display: none;
+}
+::view-transition-new(app-topbar),
+::view-transition-new(app-bottomnav) {
+  animation: none;
+}
+
+/* The reduced-motion rule above only covers elements and ::before/::after;
+   view-transition pseudo-elements need their own: swap instantly. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-image-pair(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}

@@ -1,7 +1,10 @@
 import type { Metadata } from 'next'
+import { ViewTransition } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/PageHeader'
+import { WineLabelTile } from '@/components/WineLabelTile'
+import { MORPH_ON_OPEN, wineLabelTransitionName, wineTitleTransitionName } from '@/lib/view-transitions'
 import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import { ArrowLeft } from 'lucide-react'
 import { notFound } from 'next/navigation'
@@ -111,6 +114,15 @@ export default async function WineDetailPage({ params }: WineDetailPageProps) {
         title={wine.name}
         description={`${winery?.region ?? 'Unknown region'} • ${vintage.vintage_year ?? 'Unknown vintage'}`}
         action={canDeleteWine ? <DeleteWineButton vintageId={vintage.id} wineName={wine.name} /> : undefined}
+        // Morph targets for the wine card's tile and name (#139). `?? 0`
+        // matches the card's mapping (lib/supabase/wine-rows.ts) so both
+        // tiles show the same vintage.
+        leading={
+          <ViewTransition name={wineLabelTransitionName(vintage.id)} share={MORPH_ON_OPEN} default="none">
+            <WineLabelTile type={wine.wine_type} vintage={vintage.vintage_year ?? 0} size="lg" />
+          </ViewTransition>
+        }
+        titleTransitionName={wineTitleTransitionName(vintage.id)}
       />
 
       <div className="space-y-6">

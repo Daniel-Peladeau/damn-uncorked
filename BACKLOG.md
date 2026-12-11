@@ -98,6 +98,7 @@ Check boxes as items are completed. Claude Code reads this file at the start of 
 - [x] Mobile bottom navigation with one-tap Add Wine (GitHub issue #78)
 - [x] Profile page with display names — `profiles` table + `/profile` (GitHub issue #79)
 - [x] Move wine search/sort into Postgres + paginate the wine list (GitHub issue #80)
+- [x] View transitions — wine card tile/name morph into the wine page header, subtle cross-fade between pages, reduced-motion aware (GitHub issue #139)
 
 ---
 
