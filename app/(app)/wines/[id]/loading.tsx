@@ -1,4 +1,3 @@
-import { PageHeaderSkeleton } from '@/components/PageHeaderSkeleton'
 import { Skeleton } from '@/components/ui/skeleton'
 
 export default function WineDetailLoading() {
@@ -6,7 +5,14 @@ export default function WineDetailLoading() {
     <div className="space-y-8">
       <Skeleton className="h-8 w-36 md:hidden" />
 
-      <PageHeaderSkeleton />
+      {/* Label tile + header, matching the page's PageHeader `leading` tile */}
+      <div className="mb-8 flex items-center gap-4">
+        <Skeleton className="aspect-[3/4] w-24 shrink-0 rounded-md md:w-28" />
+        <div className="space-y-3">
+          <Skeleton className="h-9 w-64 max-w-full" />
+          <Skeleton className="h-4 w-48" />
+        </div>
+      </div>
 
       <div className="space-y-6">
         <div className="rounded-lg border border-border bg-card p-6">

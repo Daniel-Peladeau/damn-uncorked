@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, ViewTransition } from 'react'
 import { usePathname } from 'next/navigation'
 import { Sidebar } from './Sidebar'
 import { TopBar } from './TopBar'
@@ -33,7 +33,13 @@ export function AppLayout({ children, userEmail, displayName }: AppLayoutProps) 
           {/* Scrollable content — bottom padding (and scroll padding, so focused fields scroll clear) on mobile clears the fixed BottomNav */}
           <main className="flex-1 overflow-y-auto pb-[calc(4rem+env(safe-area-inset-bottom))] scroll-pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0 md:scroll-pb-0">
             <div className="container mx-auto p-6">
-              {children}
+              {/* Keyed by pathname so each route change is an exit/enter
+                  pair that cross-fades (#139); search-param changes (sort,
+                  filters) keep the key and don't fade. Named shared elements
+                  (wine card → wine page) morph inside it. */}
+              <ViewTransition key={pathname} enter="page-fade" exit="page-fade" default="none">
+                <div>{children}</div>
+              </ViewTransition>
             </div>
           </main>
         </div>

@@ -45,7 +45,7 @@ export function BottomNav({ currentPath, userEmail, displayName }: BottomNavProp
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card [view-transition-name:app-bottomnav] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:hidden"
     >
       <div className="flex h-16 items-stretch px-1">
         <NavTab item={dashboard} active={isNavActive(currentPath, dashboard.href)} />
