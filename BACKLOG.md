@@ -79,6 +79,7 @@ Check boxes as items are completed. Claude Code reads this file at the start of 
 - [x] Edit a wine's details after creation (GitHub issue #66)
 - [x] Live winery location search when adding a wine, not just post-save geocoding (GitHub issue #68)
 - [x] Value insights on the dashboard — best rated under $25 and average spend per bottle, by type; hidden until 3+ priced reviews (GitHub issue #135)
+- [x] Recent activity and "Waiting for your review" on the dashboard — last 10 wines added / reviews posted with who and when; wines the other person reviewed that you haven't (GitHub issue #142)
 
 ---
 

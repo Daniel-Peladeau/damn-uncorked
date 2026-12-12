@@ -6,6 +6,7 @@ import { mapSearchRowToWine, type SearchWineRow } from '@/lib/supabase/wine-rows
 import { decodeCursor, encodeCursor } from '@/lib/wines/cursor'
 import { DEFAULT_CURRENCY, type Currency } from '@/lib/reviews/purchase'
 import { logError } from '@/lib/log'
+import { getDisplayNamesByIds } from '@/lib/supabase/profiles'
 
 // 24 fills whole rows of both the 2- and 3-column grids.
 export const WINE_PAGE_SIZE = 24
@@ -196,4 +197,107 @@ export async function getValueInsights(currency: Currency = DEFAULT_CURRENCY): P
       price: Number(row.price_paid),
     })),
   }
+}
+
+// Dashboard activity (#142). Both RPCs are SECURITY INVOKER; RLS lets either
+// user read every vintage and review, which is what a shared feed needs.
+const RECENT_ACTIVITY_LIMIT = 10
+export const WAITING_LIMIT = 20
+// Shown when the other person has no profile row yet.
+const PARTNER_FALLBACK_NAME = 'Your partner'
+
+export type ActivityEvent = {
+  kind: 'added' | 'reviewed' | 'edited'
+  occurredAt: string
+  actorName: string
+  isMe: boolean
+  vintageId: string
+  vintageYear: number | null
+  name: string
+  type: WineType
+}
+
+export type WaitingWine = {
+  vintageId: string
+  vintageYear: number | null
+  name: string
+  winery: string | null
+  type: WineType
+  reviewerName: string
+  overall: number | null
+  reviewedAt: string | null
+}
+
+export async function getRecentActivity(): Promise<ActivityEvent[]> {
+  const user = await getCurrentUser()
+  if (!user) return []
+  const supabase = await createClient()
+
+  const { data, error } = await supabase.rpc('recent_activity', { p_limit: RECENT_ACTIVITY_LIMIT })
+  // Optional section, like value insights: log and show the empty state
+  // rather than failing the whole dashboard.
+  if (error) {
+    logError('Failed to load recent activity', error)
+    return []
+  }
+
+  const rows = data ?? []
+  const otherIds = new Set(rows.map((row) => row.actor_id).filter((id) => id !== user.id))
+  const names = await getDisplayNamesByIds(supabase, [...otherIds])
+
+  return rows.map((row) => {
+    const isMe = row.actor_id === user.id
+    return {
+      kind: row.kind === 'added' ? 'added' : row.edited ? 'edited' : 'reviewed',
+      occurredAt: row.occurred_at,
+      actorName: isMe ? 'You' : (names.get(row.actor_id) ?? PARTNER_FALLBACK_NAME),
+      isMe,
+      vintageId: row.vintage_id,
+      // The generated types say non-null, but vintage_year is nullable.
+      vintageYear: (row.vintage_year as number | null) ?? null,
+      name: row.wine_name,
+      type: row.wine_type,
+    }
+  })
+}
+
+export type WaitingForReview = {
+  wines: WaitingWine[]
+  // More are waiting than the WAITING_LIMIT shown.
+  hasMore: boolean
+}
+
+// Vintages the other person has reviewed and the caller hasn't, newest first.
+export async function getWaitingForReview(): Promise<WaitingForReview> {
+  const empty: WaitingForReview = { wines: [], hasMore: false }
+  const user = await getCurrentUser()
+  if (!user) return empty
+  const supabase = await createClient()
+
+  // One extra row tells "exactly 20" apart from "more than 20".
+  const { data, error } = await supabase.rpc('waiting_for_my_review', { p_limit: WAITING_LIMIT + 1 })
+  if (error) {
+    logError('Failed to load wines waiting for review', error)
+    return empty
+  }
+
+  const hasMore = (data ?? []).length > WAITING_LIMIT
+  const rows = (data ?? []).slice(0, WAITING_LIMIT)
+  const names = await getDisplayNamesByIds(supabase, [...new Set(rows.map((row) => row.reviewer_id))])
+
+  const wines = rows.map((row) => {
+    const overall = row.overall as number | null
+    return {
+      vintageId: row.vintage_id,
+      vintageYear: (row.vintage_year as number | null) ?? null,
+      name: row.wine_name,
+      winery: (row.winery_name as string | null) ?? null,
+      type: row.wine_type,
+      reviewerName: names.get(row.reviewer_id) ?? PARTNER_FALLBACK_NAME,
+      // Postgres numeric can arrive as a string.
+      overall: overall === null ? null : Number(overall),
+      reviewedAt: (row.reviewed_at as string | null) ?? null,
+    }
+  })
+  return { wines, hasMore }
 }

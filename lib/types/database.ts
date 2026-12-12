@@ -418,6 +418,19 @@ export type Database = {
         }[]
       }
       f_unaccent: { Args: { "": string }; Returns: string }
+      recent_activity: {
+        Args: { p_limit?: number }
+        Returns: {
+          actor_id: string
+          edited: boolean
+          kind: string
+          occurred_at: string
+          vintage_id: string
+          vintage_year: number
+          wine_name: string
+          wine_type: Database["public"]["Enums"]["wine_type"]
+        }[]
+      }
       search_wines: {
         Args: {
           p_buy_again?: boolean
@@ -462,6 +475,19 @@ export type Database = {
           priced_count: number
           total_spent: number
           wine_type: Database["public"]["Enums"]["wine_type"]
+        }[]
+      }
+      waiting_for_my_review: {
+        Args: { p_limit?: number }
+        Returns: {
+          overall: number
+          reviewed_at: string
+          reviewer_id: string
+          vintage_id: string
+          vintage_year: number
+          wine_name: string
+          wine_type: Database["public"]["Enums"]["wine_type"]
+          winery_name: string
         }[]
       }
       wine_collection_summary: {
