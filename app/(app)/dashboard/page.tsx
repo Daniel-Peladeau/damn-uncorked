@@ -3,18 +3,28 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/PageHeader'
 import { WineCard } from '@/components/WineCard'
-import { getCollectionSummary, getValueInsights, getWinesForUser } from '@/lib/supabase/queries'
+import {
+  getCollectionSummary,
+  getRecentActivity,
+  getValueInsights,
+  getWaitingForReview,
+  getWinesForUser,
+} from '@/lib/supabase/queries'
 import { Plus, Star } from 'lucide-react'
 import { EmptyState } from '@/components/EmptyState'
 import { ValueInsights } from '@/components/ValueInsights'
+import { WaitingForReview } from '@/components/WaitingForReview'
+import { RecentActivity } from '@/components/RecentActivity'
 
 export const metadata: Metadata = { title: 'Dashboard' }
 
 export default async function Dashboard() {
-  const [{ wines: topCandidates }, summary, valueInsights] = await Promise.all([
+  const [{ wines: topCandidates }, summary, valueInsights, waiting, activity] = await Promise.all([
     getWinesForUser({ sort: 'rating', limit: 3 }),
     getCollectionSummary(),
     getValueInsights(),
+    getWaitingForReview(),
+    getRecentActivity(),
   ])
 
   // The rating sort puts vintages this user hasn't scored last, so dropping
@@ -41,6 +51,9 @@ export default async function Dashboard() {
           </Button>
         }
       />
+
+      {/* The most actionable section first — renders nothing when caught up */}
+      <WaitingForReview waiting={waiting} />
 
       {/* Top 3 Wines Section */}
       <div>
@@ -71,6 +84,8 @@ export default async function Dashboard() {
           </div>
         )}
       </div>
+
+      <RecentActivity events={activity} />
 
       {/* Value insights — renders nothing until there are enough priced reviews */}
       <ValueInsights insights={valueInsights} />

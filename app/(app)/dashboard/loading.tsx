@@ -16,6 +16,20 @@ export default function DashboardLoading() {
         </div>
       </div>
 
+      {/* Recent activity */}
+      <div>
+        <Skeleton className="mb-6 h-8 w-48" />
+        <div className="divide-y divide-border rounded-lg border border-border bg-card px-6">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-4 py-3">
+              <Skeleton className="size-8 shrink-0 rounded-full" />
+              <Skeleton className="h-4 flex-1" />
+              <Skeleton className="h-4 w-16" />
+            </div>
+          ))}
+        </div>
+      </div>
+
       <div className="rounded-lg border border-border bg-card p-8">
         <Skeleton className="mb-4 h-8 w-56" />
         <div className="space-y-4">
