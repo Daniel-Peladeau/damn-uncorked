@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { ChevronsUpDown } from 'lucide-react'
 import { AccountInitial, AccountMenuContent } from './AccountMenuContent'
-import { aboutNavItem, isNavActive, primaryNavItems } from './nav-items'
+import { aboutNavItem, isNavActive, primaryNavItems, wantToTryNavItem } from './nav-items'
 
 interface SidebarProps {
   currentPath: string
@@ -13,7 +13,7 @@ interface SidebarProps {
   displayName: string | null
 }
 
-const navItems = [...primaryNavItems, aboutNavItem]
+const navItems = [...primaryNavItems, wantToTryNavItem, aboutNavItem]
 
 // Desktop only — on mobile, BottomNav covers every destination.
 export function Sidebar({ currentPath, userEmail, displayName }: SidebarProps) {

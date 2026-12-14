@@ -172,6 +172,49 @@ export type Database = {
           },
         ]
       }
+      want_to_try: {
+        Row: {
+          country: string | null
+          created_at: string
+          created_by: string
+          id: string
+          note: string | null
+          region: string | null
+          source: string | null
+          vintage: number | null
+          wine_name: string
+          wine_type: Database["public"]["Enums"]["wine_type"] | null
+          winery: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          country?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          note?: string | null
+          region?: string | null
+          source?: string | null
+          vintage?: number | null
+          wine_name: string
+          wine_type?: Database["public"]["Enums"]["wine_type"] | null
+          winery?: string | null
+        }
+        Update: {
+          country?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          note?: string | null
+          region?: string | null
+          source?: string | null
+          vintage?: number | null
+          wine_name?: string
+          wine_type?: Database["public"]["Enums"]["wine_type"] | null
+          winery?: string | null
+        }
+        Relationships: []
+      }
       wine_grapes: {
         Row: {
           grape_id: string

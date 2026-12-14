@@ -1,6 +1,7 @@
 'use server'
 
 import { redirect } from 'next/navigation'
+import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getTrimmedString, parseReviewFields } from '@/lib/reviews/validation'
 import { parseWineFields } from '@/lib/wines/form'
@@ -9,6 +10,7 @@ import { resolveWine } from '@/lib/wines/wine'
 import { findOrCreateVintage } from '@/lib/wines/vintage'
 import { linkGrapesToWine } from '@/lib/wines/wine-grapes'
 import { geocodeToLocationPatch, parseSelectedLocation, toGeographyPoint } from '@/lib/geocoding'
+import { isUuid } from '@/lib/want-to-try/form'
 import { logError } from '@/lib/log'
 
 export type AddWineFormState = {
@@ -120,6 +122,16 @@ export async function createWineEntry(
     }
     logError('Failed to save review', reviewInsertError, { vintageId })
     return { error: GENERIC_SAVE_ERROR }
+  }
+
+  // Came from "Tried it — review" on the Want to Try list (#141): now that
+  // it's reviewed, take it off the list. The review is already saved, so a
+  // failure here is logged and the entry is left for manual removal.
+  const wantToTryId = getTrimmedString(formData, 'wantToTryId')
+  if (isUuid(wantToTryId)) {
+    const { error: removeError } = await supabase.from('want_to_try').delete().eq('id', wantToTryId)
+    if (removeError) logError('Failed to clear want-to-try entry after review', removeError, { id: wantToTryId })
+    revalidatePath('/want-to-try')
   }
 
   redirect(`/wines/${vintageId}`)

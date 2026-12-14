@@ -5,7 +5,15 @@ import { Plus } from 'lucide-react'
 import { DropdownMenu, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import { AccountInitial, AccountMenuContent } from './AccountMenuContent'
-import { aboutNavItem, addWineHref, isNavActive, primaryNavItems, profileNavItem, type NavItem } from './nav-items'
+import {
+  aboutNavItem,
+  addWineHref,
+  isNavActive,
+  primaryNavItems,
+  profileNavItem,
+  wantToTryNavItem,
+  type NavItem,
+} from './nav-items'
 
 interface BottomNavProps {
   currentPath: string
@@ -41,6 +49,11 @@ export function BottomNav({ currentPath, userEmail, displayName }: BottomNavProp
   const [dashboard, wines, map] = primaryNavItems
   const addActive = isNavActive(currentPath, addWineHref)
   const AboutIcon = aboutNavItem.icon
+  const WantToTryIcon = wantToTryNavItem.icon
+  // These live in the Account menu on mobile, so that tab lights up for them.
+  const accountActive = [wantToTryNavItem, aboutNavItem, profileNavItem].some((item) =>
+    isNavActive(currentPath, item.href)
+  )
 
   return (
     <nav
@@ -69,9 +82,7 @@ export function BottomNav({ currentPath, userEmail, displayName }: BottomNavProp
           <DropdownMenuTrigger
             className={cn(
               tabClass,
-              isNavActive(currentPath, aboutNavItem.href) || isNavActive(currentPath, profileNavItem.href)
-                ? 'text-gold-text'
-                : 'text-muted-foreground hover:text-foreground'
+              accountActive ? 'text-gold-text' : 'text-muted-foreground hover:text-foreground'
             )}
           >
             <span className={iconSlotClass}>
@@ -80,6 +91,12 @@ export function BottomNav({ currentPath, userEmail, displayName }: BottomNavProp
             Account
           </DropdownMenuTrigger>
           <AccountMenuContent userEmail={userEmail} side="top" align="end">
+            <DropdownMenuItem asChild>
+              <Link href={wantToTryNavItem.href}>
+                <WantToTryIcon className="mr-2 h-4 w-4" />
+                {wantToTryNavItem.label}
+              </Link>
+            </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <Link href={aboutNavItem.href}>
                 <AboutIcon className="mr-2 h-4 w-4" />

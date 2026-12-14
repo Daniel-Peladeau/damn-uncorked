@@ -12,8 +12,8 @@ const MIN_QUERY_LENGTH = 2
 // State and behavior behind WineryLocationSearch: the debounced
 // /api/geocode lookup for the winery name combined with region/country, the
 // result dropdown's open/highlight state, and keyboard navigation.
-export function useLocationSearch(region: string, country: string) {
-  const [winery, setWinery] = useState('')
+export function useLocationSearch(region: string, country: string, initialWinery = '') {
+  const [winery, setWinery] = useState(initialWinery)
   const [results, setResults] = useState<GeocodeCandidate[]>([])
   const [selected, setSelected] = useState<GeocodeCandidate | null>(null)
   const [isOpen, setIsOpen] = useState(false)

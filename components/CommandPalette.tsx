@@ -13,7 +13,13 @@ import {
   CommandList,
   CommandSeparator,
 } from '@/components/ui/command'
-import { aboutNavItem, addWineHref, primaryNavItems, profileNavItem } from '@/components/layout/nav-items'
+import {
+  aboutNavItem,
+  addWineHref,
+  primaryNavItems,
+  profileNavItem,
+  wantToTryNavItem,
+} from '@/components/layout/nav-items'
 import { useSignOut } from '@/components/layout/use-sign-out'
 import { loadWineIndex } from '@/app/(app)/actions'
 import type { WineIndexEntry } from '@/lib/supabase/wine-index'
@@ -25,7 +31,7 @@ interface CommandPaletteProps {
   onOpenChange: Dispatch<SetStateAction<boolean>>
 }
 
-const pages = [...primaryNavItems, aboutNavItem, profileNavItem]
+const pages = [...primaryNavItems, wantToTryNavItem, aboutNavItem, profileNavItem]
 
 function normalize(value: string) {
   return foldDiacritics(value.toLowerCase())
