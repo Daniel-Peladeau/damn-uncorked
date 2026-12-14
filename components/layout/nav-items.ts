@@ -1,4 +1,4 @@
-import { LayoutDashboard, Wine, Map, Info, User, type LucideIcon } from 'lucide-react'
+import { Bookmark, LayoutDashboard, Wine, Map, Info, User, type LucideIcon } from 'lucide-react'
 
 export interface NavItem {
   href: string
@@ -12,6 +12,10 @@ export const primaryNavItems: NavItem[] = [
   { href: '/wines', label: 'Wines', icon: Wine },
   { href: '/map', label: 'Map', icon: Map },
 ]
+
+// Not in primaryNavItems: the mobile BottomNav has no free slot, so it lives
+// in the Account menu there.
+export const wantToTryNavItem: NavItem = { href: '/want-to-try', label: 'Want to Try', icon: Bookmark }
 
 export const aboutNavItem: NavItem = { href: '/about', label: 'About', icon: Info }
 

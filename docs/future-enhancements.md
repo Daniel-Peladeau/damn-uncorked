@@ -74,8 +74,8 @@ Add `@vercel/speed-insights` and `@vercel/analytics` (both free on Hobby).
 ### Stats / insights page
 Favourite grapes and regions, average score by type, how often Dan and Madison agree (score delta per shared wine), ratings over time, would-buy-again rate. Computed from existing data, nothing new stored (consistent with "combined scores are computed, not stored").
 
-### "Want to try" wishlist
-Wines heard about but not yet tasted. Either a `status` column on `wine_vintages` or a separate `wishlist` table. Show on the dashboard, and add "Mark as tasted → write review" to move an item into the log.
+### "Want to try" wishlist — shipped (#141)
+Built as a separate shared `want_to_try` table at `/want-to-try`, with "Tried it — review" pre-filling Add Wine. Still open: a dashboard card, and letting an AI wine finder add suggestions straight to the list.
 
 ### Installable app (PWA)
 Add `app/manifest.ts`, proper app icons and a favicon (`public/` still has the default Next.js SVGs), theme colour, and optionally a service worker for an offline shell.

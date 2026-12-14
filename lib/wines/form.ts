@@ -14,7 +14,7 @@ export type WineFields = {
   grapeNames: string[]
 }
 
-function isWineType(value: string): value is WineType {
+export function isWineType(value: string): value is WineType {
   return (WINE_TYPES as readonly string[]).includes(value)
 }
 

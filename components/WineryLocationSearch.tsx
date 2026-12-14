@@ -19,7 +19,16 @@ import { useLocationSearch } from '@/components/use-location-search'
 // parseSelectedLocation). If nothing is selected — or nothing matches — no
 // hidden fields are submitted, and the existing best-effort post-save
 // geocode takes over exactly as before; saving is never blocked on this.
-export function WineryLocationSearch({ region, country }: { region: string; country: string }) {
+export function WineryLocationSearch({
+  region,
+  country,
+  initialWinery,
+}: {
+  region: string
+  country: string
+  // Pre-fill from a Want to Try entry (#141).
+  initialWinery?: string
+}) {
   const {
     winery,
     setWinery,
@@ -32,7 +41,7 @@ export function WineryLocationSearch({ region, country }: { region: string; coun
     handleSelect,
     handleKeyDown,
     showNoMatches,
-  } = useLocationSearch(region, country)
+  } = useLocationSearch(region, country, initialWinery)
 
   return (
     <div className="space-y-2">

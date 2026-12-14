@@ -29,6 +29,7 @@ const SEGMENT_TITLES: Record<string, string> = {
   dashboard: 'Dashboard',
   wines: 'Wines',
   map: 'Winery Map',
+  'want-to-try': 'Want to Try',
   about: 'About',
   profile: 'Profile',
   new: 'Add Wine',
