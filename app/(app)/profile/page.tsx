@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { Download } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/PageHeader'
 import { getCurrentUser } from '@/lib/supabase/server'
 import { getMyProfile } from '@/lib/supabase/profiles'
@@ -32,6 +34,23 @@ export default async function ProfilePage() {
 
         <ProfileForm displayName={displayName} favoriteWineType={profile?.favorite_wine_type ?? null} />
       </div>
+
+      <section className="max-w-2xl space-y-4 rounded-lg border border-border bg-card p-8">
+        <div className="space-y-1">
+          <h2 className="font-heading text-xl text-foreground">Your data</h2>
+          <p className="text-sm text-muted-foreground">
+            Download every review you&apos;ve both logged, with its wine details, as a CSV file for a backup or a spreadsheet.
+          </p>
+        </div>
+        {/* A plain anchor, not next/link: a file download shouldn't prefetch or
+            run a view transition. */}
+        <Button asChild variant="outline">
+          <a href="/api/export" download>
+            <Download aria-hidden="true" />
+            Export CSV
+          </a>
+        </Button>
+      </section>
     </div>
   )
 }
