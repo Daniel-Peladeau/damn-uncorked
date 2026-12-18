@@ -7,6 +7,8 @@ import { TopBar } from './TopBar'
 import { BottomNav } from './BottomNav'
 import { BreadcrumbLabelsProvider } from './BreadcrumbLabels'
 import { CommandPalette } from '@/components/CommandPalette'
+import { Toaster } from '@/components/ui/sonner'
+import { FlashToast } from './FlashToast'
 
 interface AppLayoutProps {
   children: React.ReactNode
@@ -46,6 +48,12 @@ export function AppLayout({ children, userEmail, displayName }: AppLayoutProps) 
 
         <BottomNav currentPath={pathname} userEmail={userEmail} displayName={displayName} />
         <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+        {/* Above the fixed h-16 BottomNav on mobile (#138) */}
+        <Toaster
+          position="bottom-right"
+          mobileOffset={{ bottom: 'calc(4rem + env(safe-area-inset-bottom) + 0.5rem)' }}
+        />
+        <FlashToast />
       </div>
     </BreadcrumbLabelsProvider>
   )

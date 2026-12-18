@@ -12,6 +12,7 @@ import { linkGrapesToWine } from '@/lib/wines/wine-grapes'
 import { geocodeToLocationPatch, parseSelectedLocation, toGeographyPoint } from '@/lib/geocoding'
 import { isUuid } from '@/lib/want-to-try/form'
 import { logError } from '@/lib/log'
+import { setFlash } from '@/lib/flash-server'
 
 export type AddWineFormState = {
   error: string | null
@@ -134,5 +135,6 @@ export async function createWineEntry(
     revalidatePath('/want-to-try')
   }
 
+  await setFlash('wine-added')
   redirect(`/wines/${vintageId}`)
 }

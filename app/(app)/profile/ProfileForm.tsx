@@ -1,7 +1,8 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useEffect } from 'react'
 import { useFormStatus } from 'react-dom'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -11,7 +12,7 @@ import { WINE_TYPES, type WineType } from '@/lib/types/wine'
 import { NO_FAVORITE_WINE_TYPE } from '@/lib/profiles/favorite-wine-type'
 import { updateProfile, type ProfileFormState } from './actions'
 
-const initialState: ProfileFormState = { error: null, saved: false }
+const initialState: ProfileFormState = { error: null, savedCount: 0 }
 
 function SaveButton() {
   const { pending } = useFormStatus()
@@ -31,6 +32,10 @@ export function ProfileForm({
 }) {
   const [state, formAction] = useActionState(updateProfile, initialState)
 
+  useEffect(() => {
+    if (state.savedCount > 0) toast.success('Profile saved')
+  }, [state.savedCount])
+
   return (
     <form action={formAction} className="space-y-6">
       {state.error && (
@@ -40,11 +45,6 @@ export function ProfileForm({
         >
           {state.error}
         </div>
-      )}
-      {state.saved && (
-        <p role="status" className="text-sm text-muted-foreground">
-          Profile saved.
-        </p>
       )}
 
       <div className="space-y-2">

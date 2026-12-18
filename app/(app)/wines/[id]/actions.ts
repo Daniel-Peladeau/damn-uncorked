@@ -1,9 +1,9 @@
 'use server'
 
-import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { logError } from '@/lib/log'
+import { isUuid } from '@/lib/want-to-try/form'
 
 export type DeleteActionState = {
   error: string | null
@@ -13,19 +13,13 @@ export type DeleteActionState = {
 // server-side via console.error instead of being sent to the client.
 const GENERIC_DELETE_ERROR = 'Something went wrong. Please try again.'
 
-// Bound with the vintage id and review id (via .bind()) before being passed
-// to useActionState, so the confirm dialog's form never needs to submit
-// either as a client-suppliable field. The trailing two params exist only to
-// satisfy useActionState's required action signature — deletion needs no
-// form data.
-export async function deleteReview(
-  vintageId: string,
-  reviewId: string,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  _prevState: DeleteActionState,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  _formData: FormData
-): Promise<DeleteActionState> {
+// Called directly (not through a form) once the undo window in
+// lib/undoable-delete.ts has passed (#138). The ids are ordinary server
+// action arguments, so ownership is enforced below and by RLS, never assumed.
+export async function deleteReview(vintageId: string, reviewId: string): Promise<DeleteActionState> {
+  // Both ids are caller-supplied and vintageId feeds revalidatePath below.
+  if (!isUuid(vintageId) || !isUuid(reviewId)) return { error: GENERIC_DELETE_ERROR }
+
   const supabase = await createClient()
 
   const {
@@ -71,12 +65,13 @@ export async function deleteReview(
   return { error: null }
 }
 
-// Bound with the vintage id before being passed to useActionState. Deletes
-// the wine_vintages row itself; reviews_wine_vintage_id_fkey is ON DELETE
+// Called directly once the undo window has passed (#138). Deletes the
+// wine_vintages row itself; reviews_wine_vintage_id_fkey is ON DELETE
 // CASCADE, so both users' reviews for it are removed automatically. The
 // parent `wines`/`wineries` rows are untouched (a wine can have other
-// vintages, and a winery can have other wines). The trailing two params
-// exist only to satisfy useActionState's required action signature.
+// vintages, and a winery can have other wines). It returns rather than
+// redirecting: the call lands seconds after the click, and the user may have
+// moved on — the client navigates to /wines only if they're still here.
 //
 // NOTE for #41 (label photo upload via Supabase Storage): label_image_url is
 // currently always a hotlinked external URL (Open Food Facts, see
@@ -85,13 +80,9 @@ export async function deleteReview(
 // Storage-backed uploads, this action will need a best-effort
 // supabase.storage.from(...).remove(...) call alongside the row delete, or
 // deleted vintages will leak orphaned Storage objects.
-export async function deleteWine(
-  vintageId: string,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  _prevState: DeleteActionState,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  _formData: FormData
-): Promise<DeleteActionState> {
+export async function deleteWine(vintageId: string): Promise<DeleteActionState> {
+  if (!isUuid(vintageId)) return { error: GENERIC_DELETE_ERROR }
+
   const supabase = await createClient()
 
   const {
@@ -125,6 +116,7 @@ export async function deleteWine(
 
   revalidatePath('/wines')
   revalidatePath('/dashboard')
+  revalidatePath(`/wines/${vintageId}`)
   revalidatePath('/map')
-  redirect('/wines')
+  return { error: null }
 }

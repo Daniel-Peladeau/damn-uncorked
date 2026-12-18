@@ -8,6 +8,7 @@ import { resolveWinery } from '@/lib/wines/winery'
 import { reconcileWineGrapes } from '@/lib/wines/wine-grapes'
 import { geocodeToLocationPatch } from '@/lib/geocoding'
 import { logError } from '@/lib/log'
+import { setFlash } from '@/lib/flash-server'
 
 export type EditWineFormState = {
   error: string | null
@@ -119,5 +120,6 @@ export async function updateWineEntry(
   revalidatePath('/dashboard')
   revalidatePath('/map')
 
+  await setFlash('wine-updated')
   redirect(`/wines/${vintageId}`)
 }
