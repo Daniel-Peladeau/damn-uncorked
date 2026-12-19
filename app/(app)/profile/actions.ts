@@ -8,27 +8,29 @@ import { logError } from '@/lib/log'
 
 export type ProfileFormState = {
   error: string | null
-  saved: boolean
+  // Bumped on each successful save so the form's toast effect fires again
+  // on a second save (a boolean would stay true).
+  savedCount: number
 }
 
 // Shown for any database failure — the real error is logged server-side.
 const GENERIC_SAVE_ERROR = 'Something went wrong. Please try again.'
 
-export async function updateProfile(_prevState: ProfileFormState, formData: FormData): Promise<ProfileFormState> {
+export async function updateProfile(prevState: ProfileFormState, formData: FormData): Promise<ProfileFormState> {
   const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()
 
   if (!user) {
-    return { error: 'You must be signed in to update your profile.', saved: false }
+    return { error: 'You must be signed in to update your profile.', savedCount: prevState.savedCount }
   }
 
   const displayName = validateDisplayName(formData.get('display_name'))
-  if ('error' in displayName) return { error: displayName.error, saved: false }
+  if ('error' in displayName) return { error: displayName.error, savedCount: prevState.savedCount }
 
   const favorite = parseFavoriteWineType(formData.get('favorite_wine_type'))
-  if ('error' in favorite) return { error: favorite.error, saved: false }
+  if ('error' in favorite) return { error: favorite.error, savedCount: prevState.savedCount }
 
   const fields = { display_name: displayName.value, favorite_wine_type: favorite.value }
 
@@ -43,7 +45,7 @@ export async function updateProfile(_prevState: ProfileFormState, formData: Form
 
   if (updateError) {
     logError('Failed to update profile', updateError)
-    return { error: GENERIC_SAVE_ERROR, saved: false }
+    return { error: GENERIC_SAVE_ERROR, savedCount: prevState.savedCount }
   }
 
   // The callback normally creates the row on sign-in; this covers the case
@@ -52,12 +54,12 @@ export async function updateProfile(_prevState: ProfileFormState, formData: Form
     const { error: insertError } = await supabase.from('profiles').insert({ id: user.id, ...fields })
     if (insertError) {
       logError('Failed to create profile', insertError)
-      return { error: GENERIC_SAVE_ERROR, saved: false }
+      return { error: GENERIC_SAVE_ERROR, savedCount: prevState.savedCount }
     }
   }
 
   // The display name appears in the app layout (account menu) and on any
   // wine detail page's review cards, so refresh everything under the layout.
   revalidatePath('/', 'layout')
-  return { error: null, saved: true }
+  return { error: null, savedCount: prevState.savedCount + 1 }
 }

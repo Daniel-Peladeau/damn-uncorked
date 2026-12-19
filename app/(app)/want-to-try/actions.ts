@@ -36,15 +36,9 @@ export async function addWantToTry(prevState: WantToTryFormState, formData: Form
   return { error: null, addedCount: prevState.addedCount + 1 }
 }
 
-// Either person can remove any entry — it's one shared list. The trailing
-// two params exist only to satisfy useActionState's action signature.
-export async function removeWantToTry(
-  id: string,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  _prevState: RemoveWantToTryState,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  _formData: FormData
-): Promise<RemoveWantToTryState> {
+// Either person can remove any entry — it's one shared list. Called directly
+// once the undo window in lib/undoable-delete.ts has passed (#138).
+export async function removeWantToTry(id: string): Promise<RemoveWantToTryState> {
   if (!isUuid(id)) return { error: GENERIC_ERROR }
 
   const supabase = await createClient()

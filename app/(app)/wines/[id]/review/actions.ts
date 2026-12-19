@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { parseReviewFields } from '@/lib/reviews/validation'
 import { logError } from '@/lib/log'
+import { setFlash } from '@/lib/flash-server'
 
 export type ReviewFormState = {
   error: string | null
@@ -72,5 +73,6 @@ export async function saveReview(
     return { error: GENERIC_SAVE_ERROR }
   }
 
+  await setFlash('review-saved')
   redirect(`/wines/${vintageId}`)
 }

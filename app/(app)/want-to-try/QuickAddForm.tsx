@@ -1,6 +1,7 @@
 'use client'
 
-import { useActionState, useTransition, type FormEvent } from 'react'
+import { useActionState, useEffect, useTransition, type FormEvent } from 'react'
+import { toast } from 'sonner'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -17,6 +18,10 @@ const initialState: WantToTryFormState = { error: null, addedCount: 0 }
 export function QuickAddForm() {
   const [state, formAction] = useActionState(addWantToTry, initialState)
   const [pending, startTransition] = useTransition()
+
+  useEffect(() => {
+    if (state.addedCount > 0) toast.success('Added to Want to Try')
+  }, [state.addedCount])
 
   // Submitted by hand rather than via <form action>, which resets every field
   // even when the action returns an error. Here the fields keep their text on
