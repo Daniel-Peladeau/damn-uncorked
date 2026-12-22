@@ -106,6 +106,45 @@ Check boxes as items are completed. Claude Code reads this file at the start of 
 
 ---
 
+## Scale to 100 Users
+*Open the app to friends and beta testers on free tiers. Capacity table, decisions and order: GitHub issue #179. Also needed along the way: #41, #45, #49.*
+
+**Safe foundation**
+- [ ] Complete database access hardening (GitHub issue #155)
+- [ ] Version-control database migrations and add a staging project (GitHub issue #156)
+- [ ] Add CI, automated tests and branch protection (GitHub issue #157)
+- [ ] Automated off-site backups with a tested restore (GitHub issue #158)
+- [ ] Replace location autocomplete and throttle outside lookups (GitHub issue #170)
+
+**Multi-user model**
+- [ ] Groups and per-review visibility: schema and access rules (GitHub issue #159)
+- [ ] Make the shared wine catalog safe for many users (GitHub issue #162)
+- [ ] Group management and visibility controls (GitHub issue #160)
+- [ ] Replace two-person "partner" logic with groups (GitHub issue #161)
+- [ ] Scope "Want to try" lists to a person or group (GitHub issue #163)
+- [ ] Keep price and purchase location private by default (GitHub issue #164)
+- [ ] Generalize copy and add first-run onboarding (GitHub issue #165)
+
+**Invites and beta launch**
+- [ ] Member invites with limits (GitHub issue #166)
+- [ ] Set up sign-in for outside users (domain, Google, email) (GitHub issue #167)
+- [ ] Privacy policy, terms and account deletion (GitHub issue #168)
+- [ ] Per-user rate limits and quotas (GitHub issue #169)
+- [ ] Admin tools and content reporting (GitHub issue #171)
+- [ ] Error monitoring and monthly usage checks (GitHub issue #172)
+- [ ] Remove queries that load every row (GitHub issue #174)
+- [ ] Staged beta rollout: 5, 25, then 100 people (GitHub issue #173)
+
+**Capacity and cost**
+- [ ] Cut CPU use and auth calls per page (GitHub issue #175)
+- [ ] Test with 100 users' worth of data (GitHub issue #176)
+
+**Only when needed**
+- [ ] Move to Supabase Pro when a trigger is hit (GitHub issue #177)
+- [ ] Decision gate: before making any money from the app (GitHub issue #178)
+
+---
+
 ## Completed
 - [x] Next.js scaffold with TypeScript strict mode, Tailwind, shadcn/ui Nova preset
 - [x] Supabase project created (US East), PostGIS enabled, full schema applied
