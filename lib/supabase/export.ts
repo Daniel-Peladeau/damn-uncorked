@@ -4,9 +4,8 @@ import type { CellValue } from '@/lib/export/csv'
 import { logError } from '@/lib/log'
 
 // Every review with its wine, winery, vintage and grapes, for the CSV export
-// (GitHub issue #144). The explicit FK hints matter: `reviews` and
-// `wine_vintages` also relate to the `wine_rankings` view, which makes a bare
-// embed ambiguous to PostgREST.
+// (GitHub issue #144). The explicit FK hints keep the embeds unambiguous to
+// PostgREST if a view or second foreign key ever relates the same tables.
 const EXPORT_SELECT = `
   user_id, tasted_on, appearance, nose, palate, finish, value, overall,
   tasting_notes, food_pairing, occasion, would_buy_again, price_paid, currency,

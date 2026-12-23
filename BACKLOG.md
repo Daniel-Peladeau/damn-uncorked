@@ -33,8 +33,8 @@ Check boxes as items are completed. Claude Code reads this file at the start of 
 ## Security — Database Hardening
 *From a 2026-10-24 review of the live Supabase policies and advisors. This repo is public, so specifics are kept out of tracked files.*
 
-- [ ] Tighten RLS policies on shared tables
-- [ ] Apply the Supabase security-advisor cleanup migration
+- [x] Tighten RLS policies on shared tables
+- [x] Apply the Supabase security-advisor cleanup migration
 
 ---
 
@@ -110,7 +110,7 @@ Check boxes as items are completed. Claude Code reads this file at the start of 
 *Open the app to friends and beta testers on free tiers. Capacity table, decisions and order: GitHub issue #179. Also needed along the way: #41, #45, #49.*
 
 **Safe foundation**
-- [ ] Complete database access hardening (GitHub issue #155)
+- [x] Complete database access hardening (GitHub issue #155)
 - [ ] Version-control database migrations and add a staging project (GitHub issue #156)
 - [ ] Add CI, automated tests and branch protection (GitHub issue #157)
 - [ ] Automated off-site backups with a tested restore (GitHub issue #158)

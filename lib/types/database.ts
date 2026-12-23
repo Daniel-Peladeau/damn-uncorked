@@ -160,13 +160,6 @@ export type Database = {
             foreignKeyName: "reviews_wine_vintage_id_fkey"
             columns: ["wine_vintage_id"]
             isOneToOne: false
-            referencedRelation: "wine_rankings"
-            referencedColumns: ["wine_vintage_id"]
-          },
-          {
-            foreignKeyName: "reviews_wine_vintage_id_fkey"
-            columns: ["wine_vintage_id"]
-            isOneToOne: false
             referencedRelation: "wine_vintages"
             referencedColumns: ["id"]
           },
@@ -246,13 +239,6 @@ export type Database = {
             foreignKeyName: "wine_grapes_wine_id_fkey"
             columns: ["wine_id"]
             isOneToOne: false
-            referencedRelation: "wine_rankings"
-            referencedColumns: ["wine_id"]
-          },
-          {
-            foreignKeyName: "wine_grapes_wine_id_fkey"
-            columns: ["wine_id"]
-            isOneToOne: false
             referencedRelation: "wines"
             referencedColumns: ["id"]
           },
@@ -296,13 +282,6 @@ export type Database = {
           wine_id?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "wine_vintages_wine_id_fkey"
-            columns: ["wine_id"]
-            isOneToOne: false
-            referencedRelation: "wine_rankings"
-            referencedColumns: ["wine_id"]
-          },
           {
             foreignKeyName: "wine_vintages_wine_id_fkey"
             columns: ["wine_id"]
@@ -410,24 +389,6 @@ export type Database = {
       }
     }
     Views: {
-      wine_rankings: {
-        Row: {
-          avg_appearance: number | null
-          avg_finish: number | null
-          avg_nose: number | null
-          avg_overall: number | null
-          avg_palate: number | null
-          avg_value: number | null
-          review_count: number | null
-          vintage_year: number | null
-          wine_id: string | null
-          wine_name: string | null
-          wine_type: Database["public"]["Enums"]["wine_type"] | null
-          wine_vintage_id: string | null
-          winery_name: string | null
-        }
-        Relationships: []
-      }
       winery_locations: {
         Row: {
           id: string | null
