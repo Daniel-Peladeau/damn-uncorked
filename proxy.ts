@@ -42,8 +42,9 @@ export const config = {
     // The trailing `|$` excludes the exact root path: `$` asserts
     // end-of-string at the position right after the leading `/`, which is
     // true only when nothing follows it. `robots.txt` and the root
-    // `opengraph-image` are public so link-preview bots can fetch them; both
-    // are anchored with `$` so nothing under those names is exposed.
-    '/((?!_next/static|_next/image|favicon.ico|auth(?:/|$)|robots\\.txt$|opengraph-image$|$).*)',
+    // `opengraph-image` are public so link-preview bots can fetch them, and
+    // the manifest and app icons because browsers fetch those without
+    // cookies. All are anchored with `$` so nothing else is exposed.
+    '/((?!_next/static|_next/image|favicon.ico|auth(?:/|$)|robots\\.txt$|opengraph-image$|manifest\\.webmanifest$|apple-icon\\.png$|icons/[\\w-]+\\.png$|$).*)',
   ],
 }

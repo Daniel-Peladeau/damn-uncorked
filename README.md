@@ -26,7 +26,7 @@
 - ⌘ **Command palette** — press <kbd>⌘K</kbd> / <kbd>Ctrl K</kbd> anywhere for global search and quick navigation
 - 🗺️ **Winery map** — interactive map of every winery you've tried, with location search (OpenStreetMap Nominatim) when adding a winery
 - 🌗 **Light / dark / system theme**
-- 📱 **Mobile-friendly** — bottom navigation with one-tap Add Wine, built to use at the table, at a winery, or on the couch
+- 📱 **Mobile-friendly** — installs to your home screen, bottom navigation with one-tap Add Wine, built to use at the table, at a winery, or on the couch
 - 🔒 **Private by design** — Google OAuth or magic-link sign-in, restricted to an email allowlist
 
 ---
