@@ -36,7 +36,7 @@ export function AddWineForm({ fromList }: { fromList: WantToTryEntry | null }) {
   const [state, formAction] = useActionState(createWineEntry, initialState)
   // Plain strings mirroring the (still uncontrolled) Region/Country inputs
   // below, kept only so WineryLocationSearch can combine them into its
-  // Nominatim query as the user types — not used for the inputs' own value.
+  // location lookup — not used for the inputs' own value.
   const [region, setRegion] = useState(fromList?.region ?? '')
   const [country, setCountry] = useState(fromList?.country ?? '')
 

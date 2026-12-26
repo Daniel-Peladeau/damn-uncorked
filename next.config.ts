@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import path from "path";
+import { MAP_TILE_URL, tileOrigin } from "./lib/map-tiles";
 
 const supabaseOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL
   ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin
@@ -16,8 +17,8 @@ const contentSecurityPolicy = [
   `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   // Label photos go through /_next/image (self); map tiles load straight
-  // from OSM. Markers are inline HTML (see components/WineryMap.tsx).
-  "img-src 'self' data: blob: https://tile.openstreetmap.org",
+  // from the tile host. Markers are inline HTML (see components/WineryMap.tsx).
+  `img-src 'self' data: blob: ${tileOrigin(MAP_TILE_URL)}`,
   "font-src 'self'",
   `connect-src 'self' ${supabaseOrigin}`.trim(),
   "frame-ancestors 'none'",

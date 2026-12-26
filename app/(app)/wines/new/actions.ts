@@ -37,7 +37,7 @@ export async function createWineEntry(
   }
   const { name, wineryName, region, country, type, vintageYear, grapeNames } = parsed.fields
 
-  // Set when the user picked a result from the Add Wine form's live
+  // Set when the user picked a result from the Add Wine form's
   // location search (components/WineryLocationSearch.tsx, GitHub issue #68)
   // instead of leaving it to the existing post-save Nominatim guess.
   const selectedLocation = parseSelectedLocation(
