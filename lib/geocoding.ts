@@ -7,7 +7,60 @@ import { logError } from '@/lib/log'
 
 const NOMINATIM_SEARCH_URL = 'https://nominatim.openstreetmap.org/search'
 
+const RESULT_LIMIT = 10
+
 export type GeocodeResult = { lat: number; lng: number }
+
+export type NominatimPlace = {
+  lat: string
+  lon: string
+  category: string
+  type: string
+  addresstype?: string
+}
+
+type PlacePicker = (places: NominatimPlace[]) => NominatimPlace | null
+
+const isKind = (place: NominatimPlace, ...kinds: string[]) => kinds.includes(`${place.category}/${place.type}`)
+
+const LARGE_AREA_TYPES = ['region', 'state', 'province', 'county', 'country']
+const TRANSPORT_CATEGORIES = ['highway', 'railway', 'aeroway']
+
+const isSettlementOrArea = (place: NominatimPlace) =>
+  place.category === 'place' || isKind(place, 'boundary/administrative')
+
+// Best match first. Nominatim ranks by how well the text matches, not by what
+// the place is, so its first result can't be trusted for a wine region:
+// "Napa Valley, United States" returns a subdivision in Missouri ahead of the
+// Napa Valley AVA. Rivers rank above towns because many regions are named
+// after one ("Mosel, Germany" otherwise matches a suburb of Zwickau).
+const REGION_PREFERENCES: ((place: NominatimPlace) => boolean)[] = [
+  (place) => isKind(place, 'boundary/viticulture'),
+  (place) => isSettlementOrArea(place) && LARGE_AREA_TYPES.includes(place.addresstype ?? ''),
+  (place) => isKind(place, 'waterway/river'),
+  isSettlementOrArea,
+  (place) => isKind(place, 'landuse/vineyard'),
+]
+
+// Returns null when nothing looks like a region, so the caller moves on to a
+// broader query instead of pinning a street or an airport.
+export function pickRegion(places: NominatimPlace[]): NominatimPlace | null {
+  for (const matches of REGION_PREFERENCES) {
+    const place = places.find(matches)
+    if (place) return place
+  }
+  return null
+}
+
+export function pickWinery(places: NominatimPlace[]): NominatimPlace | null {
+  return (
+    places.find((place) => isKind(place, 'craft/winery', 'shop/wine', 'landuse/vineyard')) ??
+    places.find(
+      (place) => !TRANSPORT_CATEGORIES.includes(place.category) && !isKind(place, 'landuse/residential', 'landuse/railway')
+    ) ??
+    null
+  )
+}
 
 // Shared by searchNominatim (single best-effort result) and
 // searchNominatimCandidates (several labeled results for the live-search
@@ -42,17 +95,16 @@ async function fetchNominatimSearch(query: string, limit: number): Promise<Respo
   }
 }
 
-async function searchNominatim(query: string): Promise<GeocodeResult | null> {
-  const response = await fetchNominatimSearch(query, 1)
+async function searchNominatim(query: string, pick: PlacePicker): Promise<GeocodeResult | null> {
+  const response = await fetchNominatimSearch(query, RESULT_LIMIT)
   if (!response) return null
 
   try {
-    const results = (await response.json()) as { lat: string; lon: string }[]
-    const first = results[0]
-    if (!first) return null
+    const place = pick((await response.json()) as NominatimPlace[])
+    if (!place) return null
 
-    const lat = Number.parseFloat(first.lat)
-    const lng = Number.parseFloat(first.lon)
+    const lat = Number.parseFloat(place.lat)
+    const lng = Number.parseFloat(place.lon)
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null
 
     return { lat, lng }
@@ -85,7 +137,7 @@ export async function geocodeWinery(
   for (const [index, query] of queries.entries()) {
     if (index > 0) await sleep(1000) // Nominatim's usage policy: max 1 request/second.
 
-    const result = await searchNominatim(query)
+    const result = await searchNominatim(query, index === 0 ? pickWinery : pickRegion)
     if (result) return result
   }
 
