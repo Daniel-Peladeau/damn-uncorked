@@ -1,1 +1,1 @@
-export const ciProbe = (value: any) => String(value)
+export const ciProbe: number = 'text'
