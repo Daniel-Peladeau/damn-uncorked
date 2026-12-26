@@ -76,6 +76,7 @@ Open [http://localhost:3000](http://localhost:3000). Every route except the land
 | `npm run build` | Production build (also type-checks) |
 | `npm run start` | Serve the production build |
 | `npm run lint` | Run ESLint |
+| `npm run typecheck` | Generate route types and run TypeScript |
 
 ### Adding shadcn/ui components
 
