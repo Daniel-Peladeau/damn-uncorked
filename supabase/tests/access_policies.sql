@@ -119,6 +119,9 @@ begin
   if exists (select 1 from jsonb_each_text(summary) where value not in ('0', '[]')) then
     raise exception 'TEST FAILED: outsider got a collection summary: %', summary;
   end if;
+  if public.reserve_lookup('nominatim') is not null then
+    raise exception 'TEST FAILED: outsider reserved an outside lookup';
+  end if;
 end $$;
 reset role;
 
@@ -197,6 +200,34 @@ begin
 end $$;
 reset role;
 
+-- Outside lookups: spaced out, skipped when the wait is too long, and the
+-- table behind them is out of reach.
+update private.lookup_throttle set next_free_at = '-infinity';
+set local role authenticated;
+do $$
+declare waits integer[];
+begin
+  select array_agg(public.reserve_lookup('nominatim') order by i) into waits from generate_series(1, 5) i;
+  if waits[1] <> 0 or waits[2] not between 1050 and 1250 or waits[4] not between 3500 and 3750 or waits[5] is not null then
+    raise exception 'TEST FAILED: location lookup waits were %', waits;
+  end if;
+  select array_agg(public.reserve_lookup('open-food-facts') order by i) into waits from generate_series(1, 5) i;
+  if waits is distinct from array[0, 0, 0, null, null] then
+    raise exception 'TEST FAILED: photo lookup waits were %', waits;
+  end if;
+  begin
+    perform public.reserve_lookup('other');
+    raise exception 'TEST FAILED: unknown lookup provider accepted';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    perform 1 from private.lookup_throttle;
+    raise exception 'TEST FAILED: member can read the lookup throttle';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+
 -- Signed out
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 set local role anon;
@@ -210,7 +241,7 @@ begin
     exception when insufficient_privilege then null;
     end;
   end loop;
-  foreach stmt in array array['public.wine_collection_summary()', 'public.recent_activity(1)', 'public.rls_auto_enable()'] loop
+  foreach stmt in array array['public.wine_collection_summary()', 'public.recent_activity(1)', 'public.rls_auto_enable()', $q$public.reserve_lookup('nominatim')$q$] loop
     begin
       execute 'select ' || stmt;
       raise exception 'TEST FAILED: anon can call %', stmt;

@@ -11,6 +11,12 @@ import {
 // Real Nominatim responses, saved 2026-12-25. Data © OpenStreetMap contributors (ODbL).
 import fixtures from './geocoding.fixtures.json'
 
+// No cache and no waiting here; lib/outside-lookup.test.ts covers both.
+vi.mock('next/cache', () => ({ unstable_cache: (run: () => unknown) => run }))
+vi.mock('@/lib/supabase/server', () => ({
+  createClient: async () => ({ rpc: () => ({ abortSignal: async () => ({ data: 0, error: null }) }) }),
+}))
+
 function place(category: string, type: string, addresstype = type): NominatimPlace {
   return { lat: '1', lon: '2', category, type, addresstype }
 }
@@ -104,7 +110,6 @@ describe('lookups', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
-    vi.useRealTimers()
   })
 
   const respondWith = (response: () => Promise<Response>) => vi.stubGlobal('fetch', vi.fn(response))
@@ -131,12 +136,24 @@ describe('lookups', () => {
 
     respondWith(async () => new Response('<html>'))
     expect(await searchNominatimCandidates('Napa')).toBeNull()
+
+    respondWith(async () => Response.json({ error: 'Unable to geocode' }))
+    expect(await searchNominatimCandidates('Napa')).toBeNull()
   })
   it('gives up without throwing when the service is down, so the wine still saves', async () => {
-    vi.useFakeTimers()
     respondWith(async () => Promise.reject(new TypeError('fetch failed')))
-    const location = geocodeWinery('Domaine Carneros', 'Carneros', 'United States')
-    await vi.runAllTimersAsync()
-    expect(await location).toBeNull()
+    expect(await geocodeWinery('Domaine Carneros', 'Carneros', 'United States')).toBeNull()
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('falls back to the region only when the winery has no match', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: URL) =>
+        Response.json(url.searchParams.get('q') === 'Carneros, United States' ? [place('place', 'region')] : [])
+      )
+    )
+    expect(await geocodeWinery('Unmapped', 'Carneros', 'United States')).toEqual({ lat: 1, lng: 2 })
+    expect(fetch).toHaveBeenCalledTimes(2)
   })
 })

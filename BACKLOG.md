@@ -114,7 +114,7 @@ Check boxes as items are completed. Claude Code reads this file at the start of 
 - [ ] Version-control database migrations and add a staging project (GitHub issue #156)
 - [ ] Add CI, automated tests and branch protection (GitHub issue #157)
 - [ ] Automated off-site backups with a tested restore (GitHub issue #158)
-- [ ] Replace location autocomplete and throttle outside lookups (GitHub issue #170)
+- [x] Replace location autocomplete and throttle outside lookups (GitHub issue #170)
 
 **Multi-user model**
 - [ ] Groups and per-review visibility: schema and access rules (GitHub issue #159)
