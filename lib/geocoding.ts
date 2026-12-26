@@ -3,7 +3,7 @@
 // winery name (not coordinates, which they wouldn't know); this fills in the
 // map pin location in the background. A failed or empty lookup just means
 // the winery won't have a pin yet — it never blocks saving the wine.
-import { logError } from '@/lib/log'
+import { outsideLookup } from '@/lib/outside-lookup'
 
 // GEOCODER_URL can point at another service that speaks Nominatim's API.
 const GEOCODER_SEARCH_URL = process.env.GEOCODER_URL || 'https://nominatim.openstreetmap.org/search'
@@ -19,8 +19,6 @@ export type NominatimPlace = {
   type: string
   addresstype?: string
 }
-
-type PlacePicker = (places: NominatimPlace[]) => NominatimPlace | null
 
 const isKind = (place: NominatimPlace, ...kinds: string[]) => kinds.includes(`${place.category}/${place.type}`)
 
@@ -63,59 +61,49 @@ export function pickWinery(places: NominatimPlace[]): NominatimPlace | null {
   )
 }
 
-// Shared by searchNominatim (single best-effort result) and
-// searchNominatimCandidates (several labeled results for the Add Wine
-// form) — same request shape, timeout, and User-Agent requirement for
-// both, kept in one place so the two can't drift apart. Each caller does its
-// own response-shape parsing, since one maps a single `{lat,lng}` and the
-// other maps several `{lat,lng,displayName}` entries.
-async function fetchNominatimSearch(query: string, limit: number): Promise<Response | null> {
-  try {
-    const url = new URL(GEOCODER_SEARCH_URL)
-    url.searchParams.set('q', query)
-    url.searchParams.set('format', 'jsonv2')
-    url.searchParams.set('limit', String(limit))
+type LabeledPlace = NominatimPlace & { display_name: string }
 
-    const response = await fetch(url, {
-      // Nominatim's usage policy requires an identifying User-Agent for every request.
-      headers: { 'User-Agent': 'damn-uncorked (private wine log; github.com/Daniel-Peladeau/damn-uncorked)' },
-      // A hanging request here would otherwise block the wine-save server
-      // action (or the location-search API route) indefinitely, not just delay it.
-      signal: AbortSignal.timeout(5000),
-    })
+// Throws on any failure, so outsideLookup never caches one.
+async function requestNominatim(query: string): Promise<LabeledPlace[]> {
+  const url = new URL(GEOCODER_SEARCH_URL)
+  url.searchParams.set('q', query)
+  url.searchParams.set('format', 'jsonv2')
+  url.searchParams.set('limit', String(RESULT_LIMIT))
 
-    if (!response.ok) {
-      logError('Nominatim search failed', undefined, { status: response.status })
-      return null
-    }
+  const response = await fetch(url, {
+    // Nominatim's usage policy requires an identifying User-Agent for every request.
+    headers: { 'User-Agent': 'damn-uncorked (private wine log; github.com/Daniel-Peladeau/damn-uncorked)' },
+    // A hanging request here would otherwise block the wine-save server
+    // action (or the location-search API route) indefinitely, not just delay it.
+    signal: AbortSignal.timeout(5000),
+  })
+  if (!response.ok) throw new Error(`Nominatim responded with ${response.status}`)
 
-    return response
-  } catch (error) {
-    logError('Nominatim search request failed', error)
-    return null
-  }
+  const places: unknown = await response.json()
+  if (!Array.isArray(places)) throw new Error('Nominatim returned an unexpected response')
+  return (places as LabeledPlace[]).map(({ lat, lon, category, type, addresstype, display_name }) => ({
+    lat,
+    lon,
+    category,
+    type,
+    addresstype,
+    display_name,
+  }))
 }
 
-async function searchNominatim(query: string, pick: PlacePicker): Promise<GeocodeResult | null> {
-  const response = await fetchNominatimSearch(query, RESULT_LIMIT)
-  if (!response) return null
-
-  try {
-    const place = pick((await response.json()) as NominatimPlace[])
-    if (!place) return null
-
-    const lat = Number.parseFloat(place.lat)
-    const lng = Number.parseFloat(place.lon)
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null
-
-    return { lat, lng }
-  } catch (error) {
-    logError('Failed to parse Nominatim response', error)
-    return null
-  }
+// Shared by geocodeWinery and searchNominatimCandidates, with the same
+// result limit, so saving right after "Find location" reuses that lookup.
+function lookUpPlaces(query: string): Promise<LabeledPlace[] | null> {
+  return outsideLookup('nominatim', query, requestNominatim)
 }
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+function toLocation(place: NominatimPlace): GeocodeResult | null {
+  const lat = Number.parseFloat(place.lat)
+  const lng = Number.parseFloat(place.lon)
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null
+
+  return { lat, lng }
+}
 
 // Many wineries — especially larger brands like "Kim Crawford" that are
 // produced under contract rather than at a single visitable estate — aren't
@@ -136,10 +124,14 @@ export async function geocodeWinery(
     .filter((query, index, all) => query.length > 0 && all.indexOf(query) === index)
 
   for (const [index, query] of queries.entries()) {
-    if (index > 0) await sleep(1000) // Nominatim's usage policy: max 1 request/second.
+    const places = await lookUpPlaces(query)
+    // Failed or skipped, which isn't "no match": falling back would save a
+    // vaguer pin than the winery deserves, and make a slow save slower.
+    if (!places) return null
 
-    const result = await searchNominatim(query, index === 0 ? pickWinery : pickRegion)
-    if (result) return result
+    const place = index === 0 ? pickWinery(places) : pickRegion(places)
+    const location = place && toLocation(place)
+    if (location) return location
   }
 
   return null
@@ -162,23 +154,17 @@ export type GeocodeCandidate = GeocodeResult & { displayName: string }
 // server-side, proxied through that route. Returns null when the lookup
 // failed, so the form doesn't report an outage as "no match".
 export async function searchNominatimCandidates(query: string, limit = 5): Promise<GeocodeCandidate[] | null> {
-  const response = await fetchNominatimSearch(query, limit)
-  if (!response) return null
+  const places = await lookUpPlaces(query)
+  if (!places) return null
 
-  try {
-    const results = (await response.json()) as { lat: string; lon: string; display_name: string }[]
-
-    return results
-      .map((result) => ({
-        lat: Number.parseFloat(result.lat),
-        lng: Number.parseFloat(result.lon),
-        displayName: result.display_name,
-      }))
-      .filter((candidate) => Number.isFinite(candidate.lat) && Number.isFinite(candidate.lng))
-  } catch (error) {
-    logError('Failed to parse Nominatim response', error)
-    return null
-  }
+  return places
+    .map((place) => ({
+      lat: Number.parseFloat(place.lat),
+      lng: Number.parseFloat(place.lon),
+      displayName: place.display_name,
+    }))
+    .filter((candidate) => Number.isFinite(candidate.lat) && Number.isFinite(candidate.lng))
+    .slice(0, limit)
 }
 
 // Parses the hidden `wineryLat`/`wineryLng` fields the Add Wine form submits
