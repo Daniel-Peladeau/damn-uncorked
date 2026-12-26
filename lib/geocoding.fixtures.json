@@ -1,0 +1,226 @@
+{
+  "napaValley": [
+    {
+      "lat": "38.8484703",
+      "lon": "-94.4130930",
+      "category": "landuse",
+      "type": "residential",
+      "addresstype": "residential",
+      "display_name": "Napa Valley, Lee's Summit, Jackson County, Missouri, United States"
+    },
+    {
+      "lat": "39.0235200",
+      "lon": "-84.4503504",
+      "category": "highway",
+      "type": "residential",
+      "addresstype": "residential",
+      "display_name": "Napa Valley, Cold Spring, Campbell County, Kentucky, 41099, United States"
+    },
+    {
+      "lat": "34.1748299",
+      "lon": "-84.1207900",
+      "category": "highway",
+      "type": "residential",
+      "addresstype": "residential",
+      "display_name": "Napa Valley, Forsyth County, Georgia, 30041, United States"
+    },
+    {
+      "lat": "38.4616809",
+      "lon": "-122.3141996",
+      "category": "boundary",
+      "type": "viticulture",
+      "addresstype": "region",
+      "display_name": "Napa Valley AVA, Napa County, California, United States"
+    }
+  ],
+  "champagne": [
+    {
+      "lat": "45.8319440",
+      "lon": "-0.9066670",
+      "category": "boundary",
+      "type": "administrative",
+      "addresstype": "city",
+      "display_name": "Champagne, Rochefort, Charente-Maritime, Nouvelle-Aquitaine, France métropolitaine, 17620, France"
+    },
+    {
+      "lat": "45.2721698",
+      "lon": "4.7998204",
+      "category": "boundary",
+      "type": "administrative",
+      "addresstype": "city",
+      "display_name": "Champagne, Tournon-sur-Rhône, Ardèche, Auvergne-Rhône-Alpes, France métropolitaine, 07340, France"
+    },
+    {
+      "lat": "48.7641666",
+      "lon": "1.5582618",
+      "category": "boundary",
+      "type": "administrative",
+      "addresstype": "city_district",
+      "display_name": "Champagne, Goussainville, Dreux, Eure-et-Loir, Centre-Val de Loire, France métropolitaine, 28410, France"
+    },
+    {
+      "lat": "48.0168000",
+      "lon": "0.3317900",
+      "category": "boundary",
+      "type": "administrative",
+      "addresstype": "village",
+      "display_name": "Champagné, Le Mans, Sarthe, Pays de la Loire, France métropolitaine, 72470, France"
+    },
+    {
+      "lat": "48.4845157",
+      "lon": "6.1130350",
+      "category": "boundary",
+      "type": "administrative",
+      "addresstype": "state",
+      "display_name": "Grand Est, France métropolitaine, France"
+    }
+  ],
+  "willametteValley": [
+    {
+      "lat": "44.9086731",
+      "lon": "-123.0022929",
+      "category": "aeroway",
+      "type": "aerodrome",
+      "addresstype": "aeroway",
+      "display_name": "Salem - Willamette Valley Airport, 25th Street Southeast, Salem, Marion County, Oregon, 97302, United States"
+    },
+    {
+      "lat": "45.1989024",
+      "lon": "-123.1651204",
+      "category": "amenity",
+      "type": "hospital",
+      "addresstype": "amenity",
+      "display_name": "Willamette Valley Medical Center, 2700, Southeast Stratus Avenue, McMinnville, Yamhill County, Oregon, 97128, United States"
+    },
+    {
+      "lat": "44.6744305",
+      "lon": "-123.0577415",
+      "category": "landuse",
+      "type": "industrial",
+      "addresstype": "industrial",
+      "display_name": "Mid-Willamette Valley Intermodal Center, Millersburg, Linn County, Oregon, United States"
+    },
+    {
+      "lat": "44.8242490",
+      "lon": "-123.0084442",
+      "category": "landuse",
+      "type": "vineyard",
+      "addresstype": "vineyard",
+      "display_name": "Willamette Valley Vineyards, Marion County, Oregon, United States"
+    },
+    {
+      "lat": "45.0433457",
+      "lon": "-122.7276021",
+      "category": "landuse",
+      "type": "vineyard",
+      "addresstype": "vineyard",
+      "display_name": "Willamette Valley AVA, Marion County, Oregon, United States"
+    },
+    {
+      "lat": "44.2510051",
+      "lon": "-122.9353181",
+      "category": "leisure",
+      "type": "nature_reserve",
+      "addresstype": "nature_reserve",
+      "display_name": "Upper Willamette Valley Margin Area of Critical Environmental Concern, Linn County, Oregon, United States"
+    },
+    {
+      "lat": "45.1989899",
+      "lon": "-123.1663520",
+      "category": "aeroway",
+      "type": "helipad",
+      "addresstype": "aeroway",
+      "display_name": "Willamette Valley Medical Center Heliport, Southeast Norton Lane, McMinnville, Yamhill County, Oregon, 97128, United States"
+    },
+    {
+      "lat": "35.2737690",
+      "lon": "-80.7262431",
+      "category": "highway",
+      "type": "residential",
+      "addresstype": "residential",
+      "display_name": "Willamette Valley Drive, Glen Laurel, Charlotte, Mecklenburg County, North Carolina, 28126, United States"
+    },
+    {
+      "lat": "45.4557375",
+      "lon": "-122.8356992",
+      "category": "highway",
+      "type": "residential",
+      "addresstype": "residential",
+      "display_name": "Southwest Willamette Valley Court, Manzana, Sexton Mountain, Beaverton, Washington County, Oregon, 97007, United States"
+    },
+    {
+      "lat": "45.3683292",
+      "lon": "-122.5604184",
+      "category": "highway",
+      "type": "residential",
+      "addresstype": "residential",
+      "display_name": "Willamette Valley Drive, Park Place, Oregon City, Clackamas County, Oregon, 97045, United States"
+    }
+  ],
+  "mosel": [
+    {
+      "lat": "50.7810263",
+      "lon": "12.4780171",
+      "category": "boundary",
+      "type": "administrative",
+      "addresstype": "suburb",
+      "display_name": "Mosel, Zwickau-Nord, Zwickau, Sachsen, Deutschland"
+    },
+    {
+      "lat": "49.7308498",
+      "lon": "6.6241655",
+      "category": "waterway",
+      "type": "river",
+      "addresstype": "river",
+      "display_name": "Mosel, Euren, Trier, Trierweiler, Rheinland-Pfalz, 54294, Deutschland"
+    },
+    {
+      "lat": "50.3630437",
+      "lon": "7.5915723",
+      "category": "waterway",
+      "type": "river",
+      "addresstype": "river",
+      "display_name": "Mosel, Altstadt, Koblenz, Rheinland-Pfalz, Deutschland"
+    },
+    {
+      "lat": "50.3673299",
+      "lon": "7.5792841",
+      "category": "waterway",
+      "type": "river",
+      "addresstype": "river",
+      "display_name": "Mosel, Rauental, Koblenz, Rheinland-Pfalz, Deutschland"
+    },
+    {
+      "lat": "50.3683808",
+      "lon": "7.5782872",
+      "category": "waterway",
+      "type": "river",
+      "addresstype": "river",
+      "display_name": "Mosel, Lützel, Koblenz, Rheinland-Pfalz, Deutschland"
+    },
+    {
+      "lat": "50.3679253",
+      "lon": "7.5812227",
+      "category": "waterway",
+      "type": "river",
+      "addresstype": "river",
+      "display_name": "Mosel, Lützel, Koblenz, Rheinland-Pfalz, 56070, Deutschland"
+    },
+    {
+      "lat": "50.3653554",
+      "lon": "7.5834171",
+      "category": "waterway",
+      "type": "river",
+      "addresstype": "river",
+      "display_name": "Mosel, Rauental, Koblenz, Rheinland-Pfalz, 56073, Deutschland"
+    },
+    {
+      "lat": "49.9497097",
+      "lon": "7.0215004",
+      "category": "waterway",
+      "type": "river",
+      "addresstype": "river",
+      "display_name": "Mosel, Zeltingen-Rachtig, Bernkastel-Kues, Landkreis Bernkastel-Wittlich, Rheinland-Pfalz, 54492, Deutschland"
+    }
+  ]
+}
