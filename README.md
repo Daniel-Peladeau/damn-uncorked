@@ -24,7 +24,7 @@
 - 📊 **Dashboard** — your top wines and running stats (total logged, average rating, would-buy-again count)
 - 🔎 **Search, filter & sort** — find wines by name, winery, region, grape, or type; filter chips for type, would-buy-again, and review status; sort by rating, vintage, or date added
 - ⌘ **Command palette** — press <kbd>⌘K</kbd> / <kbd>Ctrl K</kbd> anywhere for global search and quick navigation
-- 🗺️ **Winery map** — interactive map of every winery you've tried, with live location search (OpenStreetMap Nominatim) when adding a winery
+- 🗺️ **Winery map** — interactive map of every winery you've tried, with location search (OpenStreetMap Nominatim) when adding a winery
 - 🌗 **Light / dark / system theme**
 - 📱 **Mobile-friendly** — bottom navigation with one-tap Add Wine, built to use at the table, at a winery, or on the couch
 - 🔒 **Private by design** — Google OAuth or magic-link sign-in, restricted to an email allowlist
@@ -97,6 +97,13 @@ Create `.env.local` in the project root (it is git-ignored — never commit it):
 NEXT_PUBLIC_SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key-here
 ```
+
+Optional, to switch map providers. The defaults are OpenStreetMap's own services:
+
+| Variable | What it sets |
+|---|---|
+| `GEOCODER_URL` | Location search endpoint. It must speak Nominatim's search API |
+| `NEXT_PUBLIC_MAP_TILE_URL` | Map tile URL template. Read at build time; also update the attribution in `components/WineryMap.tsx` |
 
 ---
 

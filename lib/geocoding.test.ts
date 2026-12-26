@@ -1,5 +1,13 @@
-import { describe, expect, it } from 'vitest'
-import { parseSelectedLocation, pickRegion, pickWinery, toGeographyPoint, type NominatimPlace } from './geocoding'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  geocodeWinery,
+  parseSelectedLocation,
+  pickRegion,
+  pickWinery,
+  searchNominatimCandidates,
+  toGeographyPoint,
+  type NominatimPlace,
+} from './geocoding'
 // Real Nominatim responses, saved 2026-12-25. Data © OpenStreetMap contributors (ODbL).
 import fixtures from './geocoding.fixtures.json'
 
@@ -87,4 +95,48 @@ describe('parseSelectedLocation', () => {
 
 it('writes points longitude first, as PostGIS expects', () => {
   expect(toGeographyPoint({ lat: 38.44, lng: -122.35 })).toBe('SRID=4326;POINT(-122.35 38.44)')
+})
+
+describe('lookups', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
+
+  const respondWith = (response: () => Promise<Response>) => vi.stubGlobal('fetch', vi.fn(response))
+
+  it('returns labeled results and drops ones without usable coordinates', async () => {
+    respondWith(async () =>
+      Response.json([
+        { lat: '38.4', lon: '-122.3', display_name: 'Napa Valley' },
+        { lat: 'n/a', lon: '0', display_name: 'Broken' },
+      ])
+    )
+    expect(await searchNominatimCandidates('Napa')).toEqual([{ lat: 38.4, lng: -122.3, displayName: 'Napa Valley' }])
+  })
+
+  it('tells no match apart from a failed lookup', async () => {
+    respondWith(async () => Response.json([]))
+    expect(await searchNominatimCandidates('Nowhere')).toEqual([])
+
+    respondWith(async () => new Response('busy', { status: 429 }))
+    expect(await searchNominatimCandidates('Napa')).toBeNull()
+
+    respondWith(async () => Promise.reject(new TypeError('fetch failed')))
+    expect(await searchNominatimCandidates('Napa')).toBeNull()
+
+    respondWith(async () => new Response('<html>'))
+    expect(await searchNominatimCandidates('Napa')).toBeNull()
+  })
+  it('gives up without throwing when the service is down, so the wine still saves', async () => {
+    vi.useFakeTimers()
+    respondWith(async () => Promise.reject(new TypeError('fetch failed')))
+    const location = geocodeWinery('Domaine Carneros', 'Carneros', 'United States')
+    await vi.runAllTimersAsync()
+    expect(await location).toBeNull()
+  })
 })

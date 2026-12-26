@@ -4,6 +4,7 @@ import 'leaflet/dist/leaflet.css'
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet'
 import L from 'leaflet'
 import Link from 'next/link'
+import { MAP_TILE_URL } from '@/lib/map-tiles'
 import type { WineryPin } from '@/lib/supabase/wineries'
 
 // Lucide's `Wine` icon (ISC, lucide-react 1.21.0) as a plain SVG string:
@@ -39,7 +40,7 @@ export function WineryMap({ wineries }: { wineries: WineryPin[] }) {
     >
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+        url={MAP_TILE_URL}
       />
       {wineries.map((winery) => (
         <Marker key={winery.id} position={[winery.lat, winery.lng]} icon={markerIcon} title={winery.name}>

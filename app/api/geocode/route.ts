@@ -4,7 +4,7 @@ import { searchNominatimCandidates } from '@/lib/geocoding'
 
 const MAX_QUERY_LENGTH = 200
 
-// Proxies the Add Wine form's live location search (GitHub issue #68) to
+// Proxies the Add Wine form's location search (GitHub issue #68) to
 // Nominatim server-side — the browser's fetch() can't set a custom
 // User-Agent, which Nominatim's usage policy requires on every request (see
 // lib/geocoding.ts). proxy.ts already gates every non-/auth route behind a
@@ -38,5 +38,8 @@ export async function GET(request: Request) {
   }
 
   const results = await searchNominatimCandidates(query)
+  if (!results) {
+    return NextResponse.json({ error: 'Location search failed' }, { status: 502 })
+  }
   return NextResponse.json({ results })
 }

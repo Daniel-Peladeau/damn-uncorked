@@ -5,7 +5,8 @@
 // the winery won't have a pin yet — it never blocks saving the wine.
 import { logError } from '@/lib/log'
 
-const NOMINATIM_SEARCH_URL = 'https://nominatim.openstreetmap.org/search'
+// GEOCODER_URL can point at another service that speaks Nominatim's API.
+const GEOCODER_SEARCH_URL = process.env.GEOCODER_URL || 'https://nominatim.openstreetmap.org/search'
 
 const RESULT_LIMIT = 10
 
@@ -63,14 +64,14 @@ export function pickWinery(places: NominatimPlace[]): NominatimPlace | null {
 }
 
 // Shared by searchNominatim (single best-effort result) and
-// searchNominatimCandidates (several labeled results for the live-search
-// dropdown) — same request shape, timeout, and User-Agent requirement for
+// searchNominatimCandidates (several labeled results for the Add Wine
+// form) — same request shape, timeout, and User-Agent requirement for
 // both, kept in one place so the two can't drift apart. Each caller does its
 // own response-shape parsing, since one maps a single `{lat,lng}` and the
 // other maps several `{lat,lng,displayName}` entries.
 async function fetchNominatimSearch(query: string, limit: number): Promise<Response | null> {
   try {
-    const url = new URL(NOMINATIM_SEARCH_URL)
+    const url = new URL(GEOCODER_SEARCH_URL)
     url.searchParams.set('q', query)
     url.searchParams.set('format', 'jsonv2')
     url.searchParams.set('limit', String(limit))
@@ -79,7 +80,7 @@ async function fetchNominatimSearch(query: string, limit: number): Promise<Respo
       // Nominatim's usage policy requires an identifying User-Agent for every request.
       headers: { 'User-Agent': 'damn-uncorked (private wine log; github.com/Daniel-Peladeau/damn-uncorked)' },
       // A hanging request here would otherwise block the wine-save server
-      // action (or the live-search API route) indefinitely, not just delay it.
+      // action (or the location-search API route) indefinitely, not just delay it.
       signal: AbortSignal.timeout(5000),
     })
 
@@ -154,14 +155,15 @@ export type GeocodeCandidate = GeocodeResult & { displayName: string }
 
 // Separate from `geocodeWinery` above (server-only, single-result,
 // best-effort post-save geocoding): this returns several ranked, labeled
-// candidates for the Add Wine form's live search-as-you-type dropdown
-// (GitHub issue #68), called from app/api/geocode/route.ts. The browser
+// candidates for the Add Wine form's "Find location" button (GitHub issues
+// #68, #170), called from app/api/geocode/route.ts. The browser
 // can't call Nominatim directly for this — fetch() can't set a custom
 // User-Agent, which Nominatim's usage policy requires — so this always runs
-// server-side, proxied through that route.
-export async function searchNominatimCandidates(query: string, limit = 5): Promise<GeocodeCandidate[]> {
+// server-side, proxied through that route. Returns null when the lookup
+// failed, so the form doesn't report an outage as "no match".
+export async function searchNominatimCandidates(query: string, limit = 5): Promise<GeocodeCandidate[] | null> {
   const response = await fetchNominatimSearch(query, limit)
-  if (!response) return []
+  if (!response) return null
 
   try {
     const results = (await response.json()) as { lat: string; lon: string; display_name: string }[]
@@ -175,12 +177,12 @@ export async function searchNominatimCandidates(query: string, limit = 5): Promi
       .filter((candidate) => Number.isFinite(candidate.lat) && Number.isFinite(candidate.lng))
   } catch (error) {
     logError('Failed to parse Nominatim response', error)
-    return []
+    return null
   }
 }
 
 // Parses the hidden `wineryLat`/`wineryLng` fields the Add Wine form submits
-// when the user picked a result from the live location search. Never
+// when the user picked a result from the location search. Never
 // trusted blindly — a hidden field is exactly as client-editable as a
 // visible one, and this server action is reachable directly, not just
 // through that UI. Anything missing, malformed, or out of the valid

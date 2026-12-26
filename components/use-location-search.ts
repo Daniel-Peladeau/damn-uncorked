@@ -1,104 +1,80 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { GeocodeCandidate } from '@/lib/geocoding'
 
-// Debounced + rate-limit-friendly: Nominatim's usage policy caps requests at
-// roughly 1/second, so this waits for a pause in typing rather than firing
-// per keystroke.
-const DEBOUNCE_MS = 400
 const MIN_QUERY_LENGTH = 2
 
-// State and behavior behind WineryLocationSearch: the debounced
-// /api/geocode lookup for the winery name combined with region/country, the
-// result dropdown's open/highlight state, and keyboard navigation.
+export type SearchStatus = 'idle' | 'loading' | 'done' | 'failed'
+
+// State and behavior behind WineryLocationSearch: the /api/geocode lookup for
+// the winery name combined with region/country, the results' highlight state,
+// and keyboard navigation. Lookups run only when the user asks for one:
+// Nominatim's usage policy forbids search-as-you-type (GitHub issue #170).
 export function useLocationSearch(region: string, country: string, initialWinery = '') {
   const [winery, setWinery] = useState(initialWinery)
   const [results, setResults] = useState<GeocodeCandidate[]>([])
   const [selected, setSelected] = useState<GeocodeCandidate | null>(null)
-  const [isOpen, setIsOpen] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
-  const [hasSearched, setHasSearched] = useState(false)
+  const [status, setStatus] = useState<SearchStatus>('idle')
   const [highlightedIndex, setHighlightedIndex] = useState(-1)
+  const requestRef = useRef<AbortController | null>(null)
 
-  // Resets everything tied to the previous search the moment the query text
-  // changes — the winery name, or region/country typed alongside it — so a
-  // stale confirmation/dropdown never lingers over edited text. This runs
-  // during render rather than in an effect (React's documented "adjusting
-  // state when a prop changes" pattern: comparing against a mirrored
-  // previous value and updating state immediately, which still only costs
-  // one extra render since `prevQueryKey` is restored to equal `queryKey`
-  // in that same pass) because the actual debounced fetch effect below must
-  // stay free of synchronous setState calls in its own body.
+  // Resets everything tied to the previous search the moment the winery,
+  // region or country changes, so a stale confirmation or result list never
+  // lingers over edited text. Runs during render (React's documented
+  // "adjusting state when a prop changes" pattern) so the old results are
+  // never painted next to the new text.
   const queryKey = `${winery}\n${region}\n${country}`
   const [prevQueryKey, setPrevQueryKey] = useState(queryKey)
   if (queryKey !== prevQueryKey) {
     setPrevQueryKey(queryKey)
     setSelected(null)
+    setResults([])
     setHighlightedIndex(-1)
-    setHasSearched(false)
-    setResults([])
-    setIsOpen(false)
+    setStatus('idle')
   }
 
-  useEffect(() => {
-    const trimmedWinery = winery.trim()
-    if (trimmedWinery.length < MIN_QUERY_LENGTH) {
-      return
-    }
+  // A reply for the old text must not arrive after the reset above.
+  useEffect(() => () => requestRef.current?.abort(), [queryKey])
 
-    const query = [trimmedWinery, region.trim(), country.trim()].filter(Boolean).join(', ')
+  const canSearch = winery.trim().length >= MIN_QUERY_LENGTH
+
+  async function search(): Promise<void> {
+    if (!canSearch || status === 'loading') return
+
+    const query = [winery, region, country]
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .join(', ')
     const controller = new AbortController()
+    requestRef.current = controller
 
-    // All state updates below happen inside this timer callback, not
-    // synchronously in the effect body — deferred to an actual async
-    // boundary rather than fired on every dependency change.
-    const handle = setTimeout(async () => {
-      setIsLoading(true)
-      try {
-        const response = await fetch(`/api/geocode?q=${encodeURIComponent(query)}`, {
-          signal: controller.signal,
-        })
-
-        if (!response.ok) {
-          setResults([])
-          return
-        }
-
-        const data = (await response.json()) as { results?: GeocodeCandidate[] }
-        const candidates = data.results ?? []
-        setResults(candidates)
-        setIsOpen(candidates.length > 0)
-      } catch (error) {
-        if (error instanceof DOMException && error.name === 'AbortError') return
-        setResults([])
-      } finally {
-        // `finally` still runs on the AbortError early-return above — guard
-        // it, or a stale in-flight request (superseded by a newer keystroke
-        // mid-fetch) flips `hasSearched`/`isLoading` back on for the old
-        // query right after the newer query's render-phase reset already
-        // cleared them, briefly showing a false "no match" state.
-        if (!controller.signal.aborted) {
-          setIsLoading(false)
-          setHasSearched(true)
-        }
-      }
-    }, DEBOUNCE_MS)
-
-    return () => {
-      clearTimeout(handle)
-      controller.abort()
-    }
-  }, [winery, region, country])
-
-  function handleSelect(candidate: GeocodeCandidate) {
-    setSelected(candidate)
-    setIsOpen(false)
+    setSelected(null)
     setResults([])
+    setHighlightedIndex(-1)
+    setStatus('loading')
+
+    try {
+      const response = await fetch(`/api/geocode?q=${encodeURIComponent(query)}`, { signal: controller.signal })
+      if (!response.ok) throw new Error(`Location search failed: ${response.status}`)
+      const data = (await response.json()) as { results?: GeocodeCandidate[] }
+      if (controller.signal.aborted) return
+      setResults(data.results ?? [])
+      setStatus('done')
+    } catch {
+      if (!controller.signal.aborted) setStatus('failed')
+    }
   }
 
-  function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
-    if (!isOpen || results.length === 0) return
+  function handleSelect(candidate: GeocodeCandidate): void {
+    setSelected(candidate)
+    setResults([])
+    setHighlightedIndex(-1)
+    setStatus('idle')
+  }
+
+  function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>): void {
+    if (results.length === 0) return
 
     if (event.key === 'ArrowDown') {
       event.preventDefault()
@@ -110,23 +86,22 @@ export function useLocationSearch(region: string, country: string, initialWinery
       event.preventDefault()
       handleSelect(results[highlightedIndex])
     } else if (event.key === 'Escape') {
-      setIsOpen(false)
+      setResults([])
+      setHighlightedIndex(-1)
+      setStatus('idle')
     }
   }
-
-  const showNoMatches = hasSearched && !isLoading && results.length === 0 && winery.trim().length >= MIN_QUERY_LENGTH
 
   return {
     winery,
     setWinery,
     results,
     selected,
-    isOpen,
-    setIsOpen,
-    isLoading,
+    status,
+    canSearch,
     highlightedIndex,
+    search,
     handleSelect,
     handleKeyDown,
-    showNoMatches,
   }
 }
