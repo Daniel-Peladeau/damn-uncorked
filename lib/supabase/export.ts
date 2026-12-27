@@ -1,13 +1,16 @@
 import type { ServerSupabaseClient } from '@/lib/supabase/server'
 import { getDisplayNamesByIds } from '@/lib/supabase/profiles'
 import type { CellValue } from '@/lib/export/csv'
+import { compareNewestFirst, fetchAllById } from '@/lib/export/pages'
 import { logError } from '@/lib/log'
+
+const PAGE_SIZE = 500
 
 // Every review with its wine, winery, vintage and grapes, for the CSV export
 // (GitHub issue #144). The explicit FK hints keep the embeds unambiguous to
 // PostgREST if a view or second foreign key ever relates the same tables.
 const EXPORT_SELECT = `
-  user_id, tasted_on, appearance, nose, palate, finish, value, overall,
+  id, user_id, tasted_on, appearance, nose, palate, finish, value, overall,
   tasting_notes, food_pairing, occasion, would_buy_again, price_paid, currency,
   purchase_location, created_at,
   wine_vintages!reviews_wine_vintage_id_fkey(
@@ -58,23 +61,27 @@ function formatGrapes(rows: GrapeRow[]): string | null {
   return parts.length > 0 ? parts.join('; ') : null
 }
 
-// Rows in EXPORT_HEADER order. Throws on a query failure so the route can
-// return an error instead of a silently partial backup.
-export async function getExportRows(supabase: ServerSupabaseClient): Promise<CellValue[][]> {
-  const { data, error } = await supabase
-    .from('reviews')
-    .select(EXPORT_SELECT)
-    .order('tasted_on', { ascending: false, nullsFirst: false })
-    .order('created_at', { ascending: false })
+async function fetchReviewPage(supabase: ServerSupabaseClient, afterId: string | null) {
+  const reviews = supabase.from('reviews').select(EXPORT_SELECT)
+  const { data, error } = await (afterId === null ? reviews : reviews.gt('id', afterId))
+    .order('id', { ascending: true })
+    .limit(PAGE_SIZE)
 
   if (error) {
     logError('Failed to load reviews for export', error)
     throw new Error('Failed to load reviews for export.')
   }
+  return data
+}
 
-  const names = await getDisplayNamesByIds(supabase, [...new Set(data.map((review) => review.user_id))])
+// Rows in EXPORT_HEADER order. Throws if any page fails so the route can
+// return an error instead of a silently partial backup.
+export async function getExportRows(supabase: ServerSupabaseClient): Promise<CellValue[][]> {
+  const reviews = (await fetchAllById((afterId) => fetchReviewPage(supabase, afterId))).sort(compareNewestFirst)
 
-  return data.map((review) => {
+  const names = await getDisplayNamesByIds(supabase, [...new Set(reviews.map((review) => review.user_id))])
+
+  return reviews.map((review) => {
     const vintage = review.wine_vintages
     const wine = vintage?.wines ?? null
     const winery = wine?.wineries ?? null

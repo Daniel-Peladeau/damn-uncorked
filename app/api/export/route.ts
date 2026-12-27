@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { EXPORT_HEADER, getExportRows } from '@/lib/supabase/export'
 import { exportFilename, toCsv, type CellValue } from '@/lib/export/csv'
+import { streamText } from '@/lib/export/stream'
 import { logError } from '@/lib/log'
 
 export const dynamic = 'force-dynamic'
@@ -42,7 +43,9 @@ export async function GET(): Promise<Response> {
     return NextResponse.json({ error: 'Export failed' }, { status: 500 })
   }
 
-  return new Response(toCsv(EXPORT_HEADER, rows), {
+  // The whole file is built before streaming starts, so a failure above still
+  // returns an error status rather than a truncated download.
+  return new Response(streamText(toCsv(EXPORT_HEADER, rows)), {
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
       'Content-Disposition': `attachment; filename="${exportFilename(new Date())}"`,
