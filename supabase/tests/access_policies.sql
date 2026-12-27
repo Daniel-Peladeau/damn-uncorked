@@ -109,7 +109,7 @@ begin
   end loop;
 
   foreach stmt in array array[
-    'public.search_wines(null, null, null, null, null, 24, null, null, null)', 'public.recent_activity(50)',
+    'public.search_wines(null, null, null, null, null, 24, null, null, null)', $q$public.search_wine_index('')$q$, 'public.recent_activity(50)',
     'public.waiting_for_my_review(50)', $q$public.value_spend_by_type('USD')$q$, $q$public.best_value_wines(1000, 'USD', 20)$q$
   ] loop
     execute 'select count(*) from ' || stmt into n;
@@ -139,6 +139,11 @@ begin
   if n <> 1 then raise exception 'TEST FAILED: member sees % allowlist rows, expected 1', n; end if;
   select count(*) into n from public.search_wines('Policy Test Wine', null, null, null, null, 24, null, null, null);
   if n <> 2 then raise exception 'TEST FAILED: member search returned % rows, expected 2', n; end if;
+  -- Words can match different fields, in any order and without accents.
+  select count(*) into n from public.search_wine_index('2020  WINÉRY policy white');
+  if n <> 1 then raise exception 'TEST FAILED: member palette search returned % rows, expected 1', n; end if;
+  select count(*) into n from public.search_wine_index('policy%wine');
+  if n <> 0 then raise exception 'TEST FAILED: palette search treats a percent sign as a wildcard'; end if;
 
   insert into public.profiles (id, display_name) values ('00000000-0000-4000-8000-000000000001', 'Member One');
   update public.profiles set display_name = 'Member 1' where id = '00000000-0000-4000-8000-000000000001';
@@ -241,7 +246,7 @@ begin
     exception when insufficient_privilege then null;
     end;
   end loop;
-  foreach stmt in array array['public.wine_collection_summary()', 'public.recent_activity(1)', 'public.rls_auto_enable()', $q$public.reserve_lookup('nominatim')$q$] loop
+  foreach stmt in array array['public.wine_collection_summary()', 'public.recent_activity(1)', 'public.rls_auto_enable()', $q$public.reserve_lookup('nominatim')$q$, $q$public.search_wine_index('')$q$] loop
     begin
       execute 'select ' || stmt;
       raise exception 'TEST FAILED: anon can call %', stmt;

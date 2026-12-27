@@ -436,6 +436,16 @@ export type Database = {
         }[]
       }
       reserve_lookup: { Args: { p_provider: string }; Returns: number }
+      search_wine_index: {
+        Args: { p_limit?: number; p_query?: string }
+        Returns: {
+          id: string
+          vintage_year: number
+          wine_name: string
+          wine_type: Database["public"]["Enums"]["wine_type"]
+          winery_name: string
+        }[]
+      }
       search_wines: {
         Args: {
           p_buy_again?: boolean

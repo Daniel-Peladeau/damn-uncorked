@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
+import { useEffect, type Dispatch, type SetStateAction } from 'react'
 import { useRouter } from 'next/navigation'
 import { LogOut, Plus, Wine as WineIcon } from 'lucide-react'
 import {
@@ -21,10 +21,9 @@ import {
   wantToTryNavItem,
 } from '@/components/layout/nav-items'
 import { useSignOut } from '@/components/layout/use-sign-out'
-import { loadWineIndex } from '@/app/(app)/actions'
-import type { WineIndexEntry } from '@/lib/supabase/wine-index'
-import { foldDiacritics } from '@/lib/utils'
 import { useRestoreFocus } from '@/components/use-restore-focus'
+import { useWineSearch } from '@/components/use-wine-search'
+import { matchesAllWords, WINE_SEARCH_LIMIT, WINE_SEARCH_MAX_LENGTH } from '@/lib/wines/palette-search'
 
 interface CommandPaletteProps {
   open: boolean
@@ -33,25 +32,19 @@ interface CommandPaletteProps {
 
 const pages = [...primaryNavItems, wantToTryNavItem, aboutNavItem, profileNavItem]
 
-function normalize(value: string) {
-  return foldDiacritics(value.toLowerCase())
-}
+const WINE_VALUE_PREFIX = 'wine:'
 
-// Every typed word must appear somewhere in the item's keywords, ignoring case
-// and accents, so "kim 2022" and "rose" (→ rosé) behave like the wine list
-// search. cmdk's default scorer matches scattered letters, which is noisy
-// against wine names. `value` is ignored because wine items use their id.
-function filterItems(_value: string, search: string, keywords?: string[]) {
-  const haystack = normalize((keywords ?? []).join(' '))
-  const words = normalize(search).split(/\s+/).filter(Boolean)
-  return words.every((word) => haystack.includes(word)) ? 1 : 0
+// Wines arrive already matched by useWineSearch; pages and actions are matched
+// here. cmdk's default scorer matches scattered letters, which is too noisy.
+function filterItems(value: string, search: string, keywords?: string[]): number {
+  if (value.startsWith(WINE_VALUE_PREFIX)) return 1
+  return matchesAllWords(search.trim(), (keywords ?? []).join(' ')) ? 1 : 0
 }
 
 export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const router = useRouter()
   const signOut = useSignOut()
-  const [wines, setWines] = useState<WineIndexEntry[] | null>(null)
-  const [loadFailed, setLoadFailed] = useState(false)
+  const { search, setSearch, wines, status, hasMore } = useWineSearch(open)
   useRestoreFocus(open)
 
   useEffect(() => {
@@ -64,25 +57,6 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [onOpenChange])
-
-  // Refetch on every open (the previous list stays visible meanwhile) so a
-  // bottle logged since the last open shows up without a page reload.
-  useEffect(() => {
-    if (!open) return
-    let cancelled = false
-    loadWineIndex()
-      .then((list) => {
-        if (cancelled) return
-        setWines(list)
-        setLoadFailed(false)
-      })
-      .catch(() => {
-        if (!cancelled) setLoadFailed(true)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [open])
 
   function run(action: () => void) {
     onOpenChange(false)
@@ -97,9 +71,14 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       description="Jump to a page or a wine"
     >
       <Command filter={filterItems}>
-        <CommandInput placeholder="Search pages and wines…" />
-        <CommandList className="max-h-[min(24rem,60dvh)]">
-          <CommandEmpty>No results.</CommandEmpty>
+        <CommandInput
+          placeholder="Search pages and wines…"
+          value={search}
+          onValueChange={setSearch}
+          maxLength={WINE_SEARCH_MAX_LENGTH}
+        />
+        <CommandList className="max-h-[min(24rem,50dvh)]">
+          {status === 'done' && <CommandEmpty>No results.</CommandEmpty>}
 
           <CommandGroup heading="Pages">
             {pages.map(({ href, label, icon: Icon }) => (
@@ -111,13 +90,14 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           </CommandGroup>
 
           <CommandGroup heading="Wines">
-            {wines?.map((wine) => {
+            {/* Keyed by position, not id: cmdk loses the highlight when new
+                results replace every row, and Enter would then do nothing. */}
+            {wines.map((wine, index) => {
               const detail = [wine.winery, wine.vintage].filter(Boolean).join(' · ')
               return (
                 <CommandItem
-                  key={wine.id}
-                  value={wine.id}
-                  keywords={[wine.name, wine.winery, String(wine.vintage ?? ''), wine.type]}
+                  key={index}
+                  value={`${WINE_VALUE_PREFIX}${index}`}
                   onSelect={() => run(() => router.push(`/wines/${wine.id}`))}
                 >
                   <WineIcon />
@@ -130,11 +110,6 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               )
             })}
           </CommandGroup>
-          {wines === null && !loadFailed && (
-            <p className="px-3 py-2 text-sm text-muted-foreground">Loading wines…</p>
-          )}
-          {loadFailed && <p className="px-3 py-2 text-sm text-destructive">Couldn&apos;t load wines.</p>}
-
           <CommandSeparator />
           <CommandGroup heading="Actions">
             <CommandItem value="add-wine" keywords={['Add wine', 'new', 'log']} onSelect={() => run(() => router.push(addWineHref))}>
@@ -147,6 +122,12 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             </CommandItem>
           </CommandGroup>
         </CommandList>
+        {/* Outside the list: cmdk reorders the list's contents while filtering */}
+        <p role="status" className="px-3 text-sm text-muted-foreground not-empty:py-2">
+          {status === 'searching' && wines.length === 0 && 'Searching wines…'}
+          {status === 'failed' && <span className="text-destructive">Couldn&apos;t load wines.</span>}
+          {hasMore && `Showing the ${WINE_SEARCH_LIMIT} newest. Type more to narrow them down.`}
+        </p>
       </Command>
     </CommandDialog>
   )
