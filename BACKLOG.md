@@ -132,7 +132,7 @@ Check boxes as items are completed. Claude Code reads this file at the start of 
 - [ ] Per-user rate limits and quotas (GitHub issue #169)
 - [ ] Admin tools and content reporting (GitHub issue #171)
 - [ ] Error monitoring and monthly usage checks (GitHub issue #172)
-- [ ] Remove queries that load every row (GitHub issue #174)
+- [x] Remove queries that load every row (GitHub issue #174)
 - [ ] Staged beta rollout: 5, 25, then 100 people (GitHub issue #173)
 
 **Capacity and cost**

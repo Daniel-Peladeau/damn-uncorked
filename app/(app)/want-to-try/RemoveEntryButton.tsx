@@ -15,12 +15,19 @@ import {
 import { scheduleDelete } from '@/lib/undoable-delete'
 import { removeWantToTry } from './actions'
 
-export function RemoveEntryButton({ id, wineName }: { id: string; wineName: string }) {
+interface RemoveEntryButtonProps {
+  id: string
+  wineName: string
+  onRemoved: () => void
+}
+
+export function RemoveEntryButton({ id, wineName, onRemoved }: RemoveEntryButtonProps) {
   function handleConfirm() {
     scheduleDelete({
       pendingMessage: `Removing ${wineName}…`,
       successMessage: 'Removed from Want to Try',
       run: () => removeWantToTry(id),
+      onDone: onRemoved,
     })
   }
 

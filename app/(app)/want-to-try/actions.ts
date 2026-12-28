@@ -2,6 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
+import { getWantToTryPage, type WantToTryPage } from '@/lib/supabase/want-to-try'
+import { decodeCursor } from '@/lib/want-to-try/cursor'
 import { isUuid, parseWantToTryFields } from '@/lib/want-to-try/form'
 import { logError } from '@/lib/log'
 
@@ -34,6 +36,19 @@ export async function addWantToTry(prevState: WantToTryFormState, formData: Form
 
   revalidatePath('/want-to-try')
   return { error: null, addedCount: prevState.addedCount + 1 }
+}
+
+// "Load more" for the list. Runs with the signed-in user's session, so RLS applies.
+export async function loadMoreWantToTry(cursor: string): Promise<WantToTryPage> {
+  const after = decodeCursor(cursor)
+  if (!after) throw new Error('Invalid cursor')
+
+  try {
+    return await getWantToTryPage(after)
+  } catch (error) {
+    logError('loadMoreWantToTry failed', error)
+    throw new Error('Could not load more wines')
+  }
 }
 
 // Either person can remove any entry — it's one shared list. Called directly
