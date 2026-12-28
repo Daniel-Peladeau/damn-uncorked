@@ -36,6 +36,10 @@ yarn-error.log*
 # vercel
 .vercel
 
+# supabase cli
+/supabase/.branches
+/supabase/.temp
+
 # claude code
 .claude/
 CLAUDE.md

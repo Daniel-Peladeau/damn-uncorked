@@ -1,0 +1,17 @@
+{
+  // Local development only. Anything not set here uses the Supabase CLI's default.
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "damn-uncorked",
+  "api": {
+    // Same as production, so results are cut off at the same size.
+    "max_rows": 1000
+  },
+  "db": {
+    // Same as production.
+    "major_version": 17
+  },
+  "auth": {
+    "site_url": "http://localhost:3000",
+    "additional_redirect_urls": ["http://localhost:3000/**"]
+  }
+}
