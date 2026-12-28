@@ -109,7 +109,7 @@ Optional, to switch map providers. The defaults are OpenStreetMap's own services
 
 ## 🗄️ Database
 
-Supabase Postgres with the **PostGIS** extension enabled. Migrations are applied directly to the Supabase project (dashboard / Supabase MCP) — there is no migrations folder in this repo. Generated types live in `lib/types/database.ts`.
+Supabase Postgres with the **PostGIS** extension enabled. The schema is built from `supabase/migrations/`; see [Changing the database](#changing-the-database). Generated types live in `lib/types/database.ts`.
 
 | Table | Purpose |
 |---|---|
@@ -121,7 +121,22 @@ Supabase Postgres with the **PostGIS** extension enabled. Migrations are applied
 | `wine_grapes` | Wine ↔ grape join table (blend percentages) |
 | `reviews` | One row per user per vintage, with all rating fields |
 
-View: `wine_rankings` (aggregated scores per vintage).
+View: `winery_locations` (winery coordinates for the map).
+
+### Changing the database
+
+Every change is a new file in `supabase/migrations/`. Never edit one that has already been applied. This needs Docker running.
+
+1. **Create** the file: `npx supabase@3.8.0 migration new short_description`, then write the SQL in it.
+2. **Test locally:** `npx supabase@3.8.0 db start` creates a local database from the migrations; `npx supabase@3.8.0 db reset` rebuilds it after each edit. Then run the access policy tests, which must finish without an error:
+   ```bash
+   docker exec -i supabase_db_damn-uncorked psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/access_policies.sql
+   ```
+3. **Staging:** apply it to the staging project and check the app there. (Staging isn't set up yet: #156.)
+4. **Production:** link the production project, preview with `npx supabase@3.8.0 db push --dry-run`, then run it without `--dry-run`.
+5. **Update** `lib/types/database.ts`, and commit it with the migration.
+
+Never add `--linked` to `db reset`: it erases the linked project.
 
 ---
 
