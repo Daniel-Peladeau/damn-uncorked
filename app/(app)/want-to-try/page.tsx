@@ -1,13 +1,13 @@
 import type { Metadata } from 'next'
 import { PageHeader } from '@/components/PageHeader'
-import { listWantToTry } from '@/lib/supabase/want-to-try'
+import { getWantToTryPage } from '@/lib/supabase/want-to-try'
 import { QuickAddForm } from './QuickAddForm'
 import { WantToTryList } from './WantToTryList'
 
 export const metadata: Metadata = { title: 'Want to Try' }
 
 export default async function WantToTryPage() {
-  const entries = await listWantToTry()
+  const firstPage = await getWantToTryPage()
 
   return (
     <div className="space-y-8">
@@ -17,7 +17,7 @@ export default async function WantToTryPage() {
       />
       <div className="max-w-3xl space-y-8">
         <QuickAddForm />
-        <WantToTryList entries={entries} />
+        <WantToTryList firstPage={firstPage} />
       </div>
     </div>
   )

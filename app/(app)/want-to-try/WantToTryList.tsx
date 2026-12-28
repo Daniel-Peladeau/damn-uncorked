@@ -1,13 +1,45 @@
+'use client'
+
+import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { ArrowRight, Bookmark } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/EmptyState'
 import { WineTypeBadge } from '@/components/WineTypeBadge'
-import type { WantToTryListItem } from '@/lib/supabase/want-to-try'
+import type { WantToTryListItem, WantToTryPage } from '@/lib/supabase/want-to-try'
+import { appendPage, removeEntry, replaceFirstPage } from '@/lib/want-to-try/pages'
+import { loadMoreWantToTry } from './actions'
 import { RemoveEntryButton } from './RemoveEntryButton'
 
-export function WantToTryList({ entries }: { entries: WantToTryListItem[] }) {
-  if (entries.length === 0) {
+// The first page is server-rendered; "Load more" appends the next ones. Adding or
+// removing an entry sends a new first page, which is merged into what's loaded.
+export function WantToTryList({ firstPage }: { firstPage: WantToTryPage }) {
+  const [mergedPage, setMergedPage] = useState(firstPage)
+  const [loaded, setLoaded] = useState(firstPage)
+  const [failed, setFailed] = useState(false)
+  const [isPending, startTransition] = useTransition()
+
+  if (firstPage !== mergedPage) {
+    setMergedPage(firstPage)
+    setLoaded(replaceFirstPage(loaded, firstPage))
+  }
+
+  const { entries, nextCursor } = loaded
+
+  function loadMore() {
+    if (!nextCursor) return
+    setFailed(false)
+    startTransition(async () => {
+      try {
+        const page = await loadMoreWantToTry(nextCursor)
+        setLoaded((current) => appendPage(current, nextCursor, page))
+      } catch {
+        setFailed(true)
+      }
+    })
+  }
+
+  if (entries.length === 0 && !nextCursor) {
     return (
       <EmptyState icon={Bookmark} title="Nothing on the list yet">
         Spotted something on a wine list or got a tip from a friend? Add it above so you remember to try it.
@@ -16,17 +48,32 @@ export function WantToTryList({ entries }: { entries: WantToTryListItem[] }) {
   }
 
   return (
-    <ul className="space-y-3">
-      {entries.map((entry) => (
-        <li key={entry.id}>
-          <WantToTryCard entry={entry} />
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-8">
+      <ul className="space-y-3">
+        {entries.map((entry) => (
+          <li key={entry.id}>
+            <WantToTryCard entry={entry} onRemoved={() => setLoaded((current) => removeEntry(current, entry.id))} />
+          </li>
+        ))}
+      </ul>
+
+      {nextCursor && (
+        <div className="flex flex-col items-center gap-3">
+          <Button variant="outline" onClick={loadMore} disabled={isPending}>
+            {isPending ? 'Loading…' : 'Load more'}
+          </Button>
+          {failed && (
+            <p className="text-sm text-destructive" role="alert">
+              Couldn&apos;t load more wines. Try again.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
   )
 }
 
-function WantToTryCard({ entry }: { entry: WantToTryListItem }) {
+function WantToTryCard({ entry, onRemoved }: { entry: WantToTryListItem; onRemoved: () => void }) {
   const subtitle = [entry.winery, entry.vintage, [entry.region, entry.country].filter(Boolean).join(', ')]
     .filter(Boolean)
     .join(' · ')
@@ -46,7 +93,7 @@ function WantToTryCard({ entry }: { entry: WantToTryListItem }) {
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        <RemoveEntryButton id={entry.id} wineName={entry.wine_name} />
+        <RemoveEntryButton id={entry.id} wineName={entry.wine_name} onRemoved={onRemoved} />
         <Button size="sm" className="gap-1.5" asChild>
           <Link href={`/wines/new?fromList=${entry.id}`}>
             Tried it — review
