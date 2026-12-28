@@ -40,7 +40,8 @@ insert into public.allowed_users (email, name) values
   ('member-one@example.test', 'Member One'), ('member-two@example.test', 'Member Two');
 insert into public.profiles (id, display_name) values
   ('00000000-0000-4000-8000-000000000002', 'Member Two'), ('00000000-0000-4000-8000-000000000003', 'Outsider');
-insert into public.wineries (id, name) values ('00000000-0000-4000-8000-000000000010', 'Policy Test Winery');
+insert into public.wineries (id, name, location) values
+  ('00000000-0000-4000-8000-000000000010', 'Policy Test Winery', extensions.st_setsrid(extensions.st_makepoint(178, -38), 4326)::extensions.geography);
 insert into public.wines (id, name, winery_id, wine_type) values
   ('00000000-0000-4000-8000-000000000020', 'Policy Test Wine', '00000000-0000-4000-8000-000000000010', 'white');
 insert into public.grapes (id, name) values ('00000000-0000-4000-8000-000000000030', 'Policy Test Grape');
@@ -109,7 +110,7 @@ begin
   end loop;
 
   foreach stmt in array array[
-    'public.search_wines(null, null, null, null, null, 24, null, null, null)', $q$public.search_wine_index('')$q$, 'public.recent_activity(50)',
+    'public.search_wines(null, null, null, null, null, 24, null, null, null)', $q$public.search_wine_index('')$q$, 'public.recent_activity(50)', 'public.wineries_in_view(-180, -90, 180, 90)',
     'public.waiting_for_my_review(50)', $q$public.value_spend_by_type('USD')$q$, $q$public.best_value_wines(1000, 'USD', 20)$q$
   ] loop
     execute 'select count(*) from ' || stmt into n;
@@ -118,6 +119,9 @@ begin
   select to_jsonb(s) into summary from public.wine_collection_summary() s;
   if exists (select 1 from jsonb_each_text(summary) where value not in ('0', '[]')) then
     raise exception 'TEST FAILED: outsider got a collection summary: %', summary;
+  end if;
+  if exists (select 1 from public.winery_bounds() where west is not null) then
+    raise exception 'TEST FAILED: outsider got the winery bounds';
   end if;
   if public.reserve_lookup('nominatim') is not null then
     raise exception 'TEST FAILED: outsider reserved an outside lookup';
@@ -144,6 +148,12 @@ begin
   if n <> 1 then raise exception 'TEST FAILED: member palette search returned % rows, expected 1', n; end if;
   select count(*) into n from public.search_wine_index('policy%wine');
   if n <> 0 then raise exception 'TEST FAILED: palette search treats a percent sign as a wildcard'; end if;
+  -- West greater than east means the view crosses the date line.
+  select wine_count into n from public.wineries_in_view(175, -40, -175, -36) where name = 'Policy Test Winery';
+  if n is distinct from 2 then raise exception 'TEST FAILED: map view across the date line found % wines, expected 2', n; end if;
+  if exists (select 1 from public.wineries_in_view(-175, -40, 175, -36) where name = 'Policy Test Winery') then
+    raise exception 'TEST FAILED: map view returned a winery outside it';
+  end if;
 
   insert into public.profiles (id, display_name) values ('00000000-0000-4000-8000-000000000001', 'Member One');
   update public.profiles set display_name = 'Member 1' where id = '00000000-0000-4000-8000-000000000001';
@@ -246,7 +256,7 @@ begin
     exception when insufficient_privilege then null;
     end;
   end loop;
-  foreach stmt in array array['public.wine_collection_summary()', 'public.recent_activity(1)', 'public.rls_auto_enable()', $q$public.reserve_lookup('nominatim')$q$, $q$public.search_wine_index('')$q$] loop
+  foreach stmt in array array['public.wine_collection_summary()', 'public.recent_activity(1)', 'public.rls_auto_enable()', $q$public.reserve_lookup('nominatim')$q$, $q$public.search_wine_index('')$q$, 'public.wineries_in_view(-180, -90, 180, 90)', 'public.winery_bounds()'] loop
     begin
       execute 'select ' || stmt;
       raise exception 'TEST FAILED: anon can call %', stmt;

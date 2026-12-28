@@ -1,6 +1,7 @@
 'use client'
 
 import dynamic from 'next/dynamic'
+import type { MapView } from '@/lib/map/view'
 import type { WineryPin } from '@/lib/supabase/wineries'
 
 // Leaflet touches `window` at import time, so it can only ever run
@@ -15,6 +16,6 @@ const WineryMap = dynamic(() => import('@/components/WineryMap').then((mod) => m
   ),
 })
 
-export function WineryMapLoader({ wineries }: { wineries: WineryPin[] }) {
-  return <WineryMap wineries={wineries} />
+export function WineryMapLoader({ wineries, bounds }: { wineries: WineryPin[]; bounds: MapView }) {
+  return <WineryMap wineries={wineries} bounds={bounds} />
 }

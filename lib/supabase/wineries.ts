@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import type { MapView } from '@/lib/map/view'
 
 export type WineryPin = {
   id: string
@@ -7,66 +8,48 @@ export type WineryPin = {
   country: string | null
   lat: number
   lng: number
+  // The newest few; wineCount is the full number.
   wines: { vintageId: string; label: string }[]
+  wineCount: number
 }
 
-type WineryRow = {
-  id: string
-  name: string
-  region: string | null
-  country: string | null
-  wines: {
-    name: string
-    wine_vintages: { id: string; vintage_year: number | null }[]
-  }[]
-}
+type PinWine = { id: string; name: string; year: number | null }
 
-type LocationRow = { id: string; lat: number | null; lng: number | null }
-
-// Wineries are a shared catalog (not scoped to one user — Dan and Madison log
-// independent reviews of the same bottles from the same winery), so this
-// returns every winery that has a geocoded location, regardless of who
-// logged wines from it. `winery_locations` is a Postgres view that extracts
-// lat/lng from the PostGIS `location` geography column (PostgREST can't
-// return geography as usable JSON directly) — queried separately from
-// `wineries` and merged by id, since embedding a view's computed columns
-// through PostgREST relationships isn't reliable.
-export async function getWineriesWithLocations(): Promise<WineryPin[]> {
+// Wineries are a shared catalog, so this returns every located winery in the
+// view (at most MAX_PINS) regardless of who logged its wines. A view with
+// west > east crosses the date line.
+export async function getWineriesInView(view: MapView): Promise<WineryPin[]> {
   const supabase = await createClient()
-
-  const [{ data: wineries, error: wineriesError }, { data: locations, error: locationsError }] = await Promise.all([
-    supabase
-      .from('wineries')
-      .select('id, name, region, country, wines ( name, wine_vintages ( id, vintage_year ) )')
-      .not('location', 'is', null)
-      .returns<WineryRow[]>(),
-    supabase.from('winery_locations').select('id, lat, lng').returns<LocationRow[]>(),
-  ])
-
-  if (wineriesError) throw wineriesError
-  if (locationsError) throw locationsError
-
-  const locationById = new Map((locations ?? []).map((location) => [location.id, location]))
-
-  return (wineries ?? []).flatMap((winery) => {
-    const location = locationById.get(winery.id)
-    if (!location || location.lat === null || location.lng === null) return []
-
-    return [
-      {
-        id: winery.id,
-        name: winery.name,
-        region: winery.region,
-        country: winery.country,
-        lat: location.lat,
-        lng: location.lng,
-        wines: winery.wines.flatMap((wine) =>
-          wine.wine_vintages.map((vintage) => ({
-            vintageId: vintage.id,
-            label: vintage.vintage_year ? `${wine.name} ${vintage.vintage_year}` : wine.name,
-          }))
-        ),
-      },
-    ]
+  const { data, error } = await supabase.rpc('wineries_in_view', {
+    p_west: view.west,
+    p_south: view.south,
+    p_east: view.east,
+    p_north: view.north,
   })
+  if (error) throw error
+
+  return data.map((row) => ({
+    id: row.id,
+    name: row.name,
+    // Generated types mark every function column non-null, but these two can be.
+    region: row.region as string | null,
+    country: row.country as string | null,
+    lat: row.lat,
+    lng: row.lng,
+    wines: (row.wines as PinWine[]).map(({ id, name, year }) => ({
+      vintageId: id,
+      label: year ? `${name} ${year}` : name,
+    })),
+    wineCount: row.wine_count,
+  }))
+}
+
+// The area covering every located winery, or null when there are none.
+export async function getWineryBounds(): Promise<MapView | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('winery_bounds').single()
+  if (error) throw error
+
+  // With no located wineries every column is null, whatever the types say.
+  return (data.west as number | null) === null ? null : data
 }

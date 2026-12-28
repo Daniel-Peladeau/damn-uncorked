@@ -514,6 +514,33 @@ export type Database = {
           total_count: number
         }[]
       }
+      wineries_in_view: {
+        Args: {
+          p_east: number
+          p_north: number
+          p_south: number
+          p_west: number
+        }
+        Returns: {
+          country: string
+          id: string
+          lat: number
+          lng: number
+          name: string
+          region: string
+          wine_count: number
+          wines: Json
+        }[]
+      }
+      winery_bounds: {
+        Args: never
+        Returns: {
+          east: number
+          north: number
+          south: number
+          west: number
+        }[]
+      }
     }
     Enums: {
       grape_color: "white" | "rosé" | "red" | "other"

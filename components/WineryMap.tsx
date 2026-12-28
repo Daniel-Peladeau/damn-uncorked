@@ -1,10 +1,13 @@
 'use client'
 
+import { memo, useMemo, useState } from 'react'
 import 'leaflet/dist/leaflet.css'
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet'
 import L from 'leaflet'
 import Link from 'next/link'
+import { useVisibleWineries } from '@/components/use-visible-wineries'
 import { MAP_TILE_URL } from '@/lib/map-tiles'
+import { MAX_PINS, type MapView } from '@/lib/map/view'
 import type { WineryPin } from '@/lib/supabase/wineries'
 
 // Lucide's `Wine` icon (ISC, lucide-react 1.21.0) as a plain SVG string:
@@ -26,47 +29,106 @@ const markerIcon = L.divIcon({
   popupAnchor: [0, -16],
 })
 
-export function WineryMap({ wineries }: { wineries: WineryPin[] }) {
-  const bounds = wineries.map((winery): [number, number] => [winery.lat, winery.lng])
+interface WineryMarkerProps {
+  winery: WineryPin
+  lng: number
+  onPopupOpen: (id: string, lng: number) => void
+  onPopupClose: () => void
+}
+
+// Memoized because re-rendering an open popup makes Leaflet pan the map back to
+// it, and that move would trigger the next render.
+const WineryMarker = memo(function WineryMarker({ winery, lng, onPopupOpen, onPopupClose }: WineryMarkerProps) {
+  const position = useMemo((): [number, number] => [winery.lat, lng], [winery.lat, lng])
+  const moreWines = winery.wineCount - winery.wines.length
 
   return (
-    <MapContainer
-      bounds={bounds}
-      boundsOptions={{ padding: [40, 40], maxZoom: 14 }}
-      scrollWheelZoom={false}
-      // isolate contains Leaflet's internal z-indexes (400–1000) so map panes
-      // and controls can't paint over the fixed BottomNav or dropdown menus.
-      className="isolate h-96 w-full rounded-lg"
+    <Marker
+      position={position}
+      icon={markerIcon}
+      title={winery.name}
+      eventHandlers={{ popupopen: () => onPopupOpen(winery.id, lng), popupclose: onPopupClose }}
     >
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url={MAP_TILE_URL}
-      />
-      {wineries.map((winery) => (
-        <Marker key={winery.id} position={[winery.lat, winery.lng]} icon={markerIcon} title={winery.name}>
-          <Popup>
-            <div className="space-y-1">
-              <p className="font-semibold">{winery.name}</p>
-              {(winery.region || winery.country) && (
-                <p className="text-sm text-muted-foreground">
-                  {[winery.region, winery.country].filter(Boolean).join(', ')}
-                </p>
+      <Popup>
+        <div className="space-y-1">
+          <p className="font-semibold">{winery.name}</p>
+          {(winery.region || winery.country) && (
+            <p className="text-sm text-muted-foreground">
+              {[winery.region, winery.country].filter(Boolean).join(', ')}
+            </p>
+          )}
+          {winery.wines.length > 0 && (
+            <ul className="mt-2 space-y-1 text-sm">
+              {winery.wines.map((wine) => (
+                <li key={wine.vintageId}>
+                  <Link href={`/wines/${wine.vintageId}`} className="text-gold-text underline">
+                    {wine.label}
+                  </Link>
+                </li>
+              ))}
+              {moreWines > 0 && (
+                <li>
+                  <Link href={`/wines?q=${encodeURIComponent(winery.name)}`} className="text-gold-text underline">
+                    {moreWines} more
+                  </Link>
+                </li>
               )}
-              {winery.wines.length > 0 && (
-                <ul className="mt-2 space-y-1 text-sm">
-                  {winery.wines.map((wine) => (
-                    <li key={wine.vintageId}>
-                      <Link href={`/wines/${wine.vintageId}`} className="text-gold-text underline">
-                        {wine.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </Popup>
-        </Marker>
-      ))}
-    </MapContainer>
+            </ul>
+          )}
+        </div>
+      </Popup>
+    </Marker>
+  )
+})
+
+interface WineryMapProps {
+  wineries: WineryPin[]
+  bounds: MapView
+}
+
+export function WineryMap({ wineries, bounds }: WineryMapProps) {
+  const [map, setMap] = useState<L.Map | null>(null)
+  const { pins, drawnLongitude, isCapped, failed, onPopupOpen, onPopupClose } = useVisibleWineries(
+    map,
+    wineries,
+    (bounds.west + bounds.east) / 2
+  )
+
+  return (
+    <div>
+      <MapContainer
+        ref={setMap}
+        bounds={[
+          [bounds.south, bounds.west],
+          [bounds.north, bounds.east],
+        ]}
+        boundsOptions={{ padding: [40, 40], maxZoom: 14 }}
+        scrollWheelZoom={false}
+        // isolate contains Leaflet's internal z-indexes (400–1000) so map panes
+        // and controls can't paint over the fixed BottomNav or dropdown menus.
+        className="isolate h-96 w-full rounded-lg"
+      >
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url={MAP_TILE_URL}
+        />
+        {pins.map((winery) => (
+          <WineryMarker
+            key={winery.id}
+            winery={winery}
+            lng={drawnLongitude(winery)}
+            onPopupOpen={onPopupOpen}
+            onPopupClose={onPopupClose}
+          />
+        ))}
+      </MapContainer>
+      <p role="status" className="text-sm text-muted-foreground not-empty:pt-2">
+        {failed ? (
+          <span className="text-destructive">Couldn&apos;t load wineries here. Move the map to try again.</span>
+        ) : (
+          isCapped && `Showing ${MAX_PINS} wineries. Zoom in to see more.`
+        )}
+      </p>
+    </div>
   )
 }
