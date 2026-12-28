@@ -5,18 +5,19 @@ import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/EmptyState'
 import { PageHeader } from '@/components/PageHeader'
 import { WineryMapLoader } from '@/components/WineryMapLoader'
-import { getWineriesWithLocations } from '@/lib/supabase/wineries'
+import { WHOLE_WORLD } from '@/lib/map/view'
+import { getWineriesInView, getWineryBounds } from '@/lib/supabase/wineries'
 
 export const metadata: Metadata = { title: 'Winery Map' }
 
 export default async function MapPage() {
-  const wineries = await getWineriesWithLocations()
+  const [wineries, bounds] = await Promise.all([getWineriesInView(WHOLE_WORLD), getWineryBounds()])
 
   return (
     <div className="space-y-8">
       <PageHeader title="Winery Map" description="Explore your wineries geographically" />
 
-      {wineries.length === 0 ? (
+      {bounds === null ? (
         <EmptyState
           icon={MapPin}
           title="No wineries on the map yet"
@@ -32,7 +33,7 @@ export default async function MapPage() {
           Each winery is placed automatically when you log a wine from it.
         </EmptyState>
       ) : (
-        <WineryMapLoader wineries={wineries} />
+        <WineryMapLoader wineries={wineries} bounds={bounds} />
       )}
     </div>
   )
