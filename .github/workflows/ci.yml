@@ -79,3 +79,21 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+
+  policies:
+    name: Access policies
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DO_NOT_TRACK: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      # A throwaway database, built only from supabase/migrations/.
+      - run: npx --yes supabase@3.8.0 db start
+      - name: Run access policy tests
+        run: docker exec -i supabase_db_damn-uncorked psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/access_policies.sql
