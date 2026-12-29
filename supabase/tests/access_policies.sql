@@ -266,5 +266,4 @@ begin
 end $$;
 reset role;
 
-do $$ begin raise exception 'TEST FAILED: temporary CI check'; end $$;
 rollback;
