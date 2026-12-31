@@ -1,0 +1,112 @@
+name: Apply migrations
+
+# Applies merged migrations to staging, tests them there, then waits for
+# approval before production. Setup and use: "Changing the database" in README.
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/migrations/**']
+  # From `main` only. Applies everything production is missing.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # One at a time, and never cancel a run that might be changing a database.
+  group: migrations
+  cancel-in-progress: false
+
+env:
+  DO_NOT_TRACK: 1
+  PGSSLMODE: require
+  SUPABASE: npx --yes supabase@3.8.0
+
+jobs:
+  staging:
+    name: Staging
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: staging-database
+    outputs:
+      added: ${{ steps.added.outputs.versions }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      # Downloaded before any step that can see a database password.
+      - run: $SUPABASE --version
+      - name: List the migrations in this merge
+        id: added
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT" = push ]; then
+            # M too: a migration that failed everywhere may be corrected in place.
+            files=$(git diff --name-only --diff-filter=AMR "$BEFORE" "$GITHUB_SHA" -- supabase/migrations)
+            versions=$(sed -E 's|.*/([0-9]+)_.*|\1|' <<< "$files" | xargs)
+            echo "versions=$versions" >> "$GITHUB_OUTPUT"
+            { echo '### Waiting for approval to apply to production'; echo '```'; echo "${files:-No new files}"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'versions=all' >> "$GITHUB_OUTPUT"
+            echo '### Started by hand: approving applies every migration production is missing' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Apply to staging
+        env:
+          DB_URL: ${{ secrets.DB_URL }}
+        run: |
+          [ -n "$DB_URL" ] || { echo '::error::The staging-database environment has no DB_URL secret.'; exit 1; }
+          $SUPABASE db push --yes --remote="$DB_URL"
+      - name: Run access policy tests
+        env:
+          DB_URL: ${{ secrets.DB_URL }}
+        run: psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f supabase/tests/access_policies.sql
+
+  production:
+    name: Production
+    needs: staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Needs approval, and only then can this job read production's password.
+    environment: production-database
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: $SUPABASE --version
+      # An earlier migration that was rejected or failed would otherwise be
+      # applied along with this one, without being part of what was approved.
+      - name: Check that only the approved migrations are missing
+        env:
+          DB_URL: ${{ secrets.DB_URL }}
+          APPROVED: ${{ needs.staging.outputs.added }}
+        run: |
+          [ -n "$DB_URL" ] || { echo '::error::The production-database environment has no DB_URL secret.'; exit 1; }
+          applied=$(psql "$DB_URL" -XAt -v ON_ERROR_STOP=1 -c 'select version from supabase_migrations.schema_migrations')
+          [ -n "$applied" ] || { echo '::error::Production has no migration history. Stopping.'; exit 1; }
+          for file in supabase/migrations/*.sql; do
+            version=$(basename "$file" | cut -d_ -f1)
+            grep -qx "$version" <<< "$applied" && continue
+            echo "Missing from production: $file"
+            if [ "$APPROVED" != all ] && [[ " $APPROVED " != *" $version "* ]]; then
+              echo "::error::$file is missing from production but isn't part of this merge. To apply everything, run this workflow by hand."
+              exit 1
+            fi
+          done
+      - name: Apply to production
+        env:
+          DB_URL: ${{ secrets.DB_URL }}
+        run: $SUPABASE db push --yes --remote="$DB_URL"
+      - name: Run access policy tests
+        env:
+          DB_URL: ${{ secrets.DB_URL }}
+        run: psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f supabase/tests/access_policies.sql

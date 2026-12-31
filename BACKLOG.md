@@ -111,7 +111,7 @@ Check boxes as items are completed. Claude Code reads this file at the start of 
 
 **Safe foundation**
 - [x] Complete database access hardening (GitHub issue #155)
-- [ ] Version-control database migrations and add a staging project (GitHub issue #156)
+- [x] Version-control database migrations and add a staging project (GitHub issue #156)
 - [ ] Add CI, automated tests and branch protection (GitHub issue #157)
 - [ ] Automated off-site backups with a tested restore (GitHub issue #158)
 - [x] Replace location autocomplete and throttle outside lookups (GitHub issue #170)
