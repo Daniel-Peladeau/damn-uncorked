@@ -132,9 +132,27 @@ Every change is a new file in `supabase/migrations/`. Never edit one that has al
    ```bash
    docker exec -i supabase_db_damn-uncorked psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/access_policies.sql
    ```
-3. **Staging:** apply it with the [staging commands](#staging) below and check the app there.
-4. **Production:** Supabase's GitHub integration appears to apply new migrations when a PR merges to `main`, but this isn't confirmed yet. Before running anything by hand, check the project's migration history in the dashboard, so nothing is applied twice.
-5. **Update** `lib/types/database.ts`, and commit it with the migration.
+3. **Update** `lib/types/database.ts`, and commit it with the migration.
+4. **Merge** it in its own PR, before any code that needs it: Vercel puts code live as soon as it merges. Everything already live must keep working after the change. To remove something, merge the code that stops using it first.
+5. **Staging** is automatic. The "Apply migrations" workflow (`.github/workflows/migrations.yml`) applies the migration there and runs the access policy tests.
+6. **Production** waits for approval. Check the code that needs the change on its PR's Vercel preview, which uses staging. If the migration deletes or rewrites data, make a backup first. Then open the run in GitHub Actions and choose **Review deployments** → `production-database` → **Approve and deploy**. When it finishes, merge the code.
+
+If a run doesn't finish:
+
+- **Connection problem or paused project:** fix it, then use **Re-run failed jobs**.
+- **The migration fails on staging:** it was applied nowhere, so correct the file in a new PR.
+- **You reject it, or it fails on production:** staging already has it. Remove or correct the file in a new PR, then [start staging over](#staging) from `main`.
+
+Later merges stop before production while an earlier migration is still missing there. To apply everything that's missing, run the workflow by hand from `main`; it asks for the same approval.
+
+**One-time setup**, in GitHub → Settings → Environments. Supabase's own "Deploy to production" must stay off, or it would skip the approval.
+
+| Environment | Deployment branches | Required reviewers | Secret `DB_URL` |
+|---|---|---|---|
+| `staging-database` | `main` only | none | staging's session pooler string |
+| `production-database` | `main` only | the owner | production's session pooler string |
+
+Put the real password in each string. Never add these as repository secrets, which any branch's workflow could read.
 
 These commands use the local database unless you add `--remote`. Never add it to `db reset` for production: it erases the project.
 
@@ -142,7 +160,7 @@ These commands use the local database unless you add `--remote`. Never add it to
 
 Staging is a separate Supabase project with made-up data only. Local development (`.env.local`) and Vercel previews should use its URL and key; production's belong only in Vercel's Production environment. Free projects pause after about a week of low activity, so it may need resuming in the dashboard first.
 
-**Apply migrations.** Copy the **Session pooler** string from **Connect** in the staging project, leaving the password placeholder in it. Run the `read` lines one at a time in zsh; they keep the password out of your shell history. The password must be letters and numbers only.
+**Apply migrations by hand**, only needed when the workflow can't. Copy the **Session pooler** string from **Connect** in the staging project, leaving the password placeholder in it. Run the `read` lines one at a time in zsh; they keep the password out of your shell history. The password must be letters and numbers only.
 
 ```bash
 read -s "PW?Staging database password: "
