@@ -125,18 +125,45 @@ View: `winery_locations` (winery coordinates for the map).
 
 ### Changing the database
 
-Every change is a new file in `supabase/migrations/`. Never edit one that has already been applied. This needs Docker running.
+Every change is a new file in `supabase/migrations/`. Never edit one that has already been applied. Only step 2 needs Docker.
 
 1. **Create** the file: `npx supabase@3.8.0 migration new short_description`, then write the SQL in it.
-2. **Test locally:** `npx supabase@3.8.0 db start` creates a local database from the migrations; `npx supabase@3.8.0 db reset` rebuilds it after each edit. Then run the access policy tests, which must finish without an error:
+2. **Test locally:** `npx supabase@3.8.0 db start` creates a local database from the migrations; `npx supabase@3.8.0 db reset` rebuilds it after each edit. Then run the access policy tests, which must finish without an error (CI also runs them on every PR):
    ```bash
    docker exec -i supabase_db_damn-uncorked psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/access_policies.sql
    ```
-3. **Staging:** apply it to the staging project and check the app there. (Staging isn't set up yet: #156.)
-4. **Production:** link the production project, preview with `npx supabase@3.8.0 db push --dry-run`, then run it without `--dry-run`.
+3. **Staging:** apply it with the [staging commands](#staging) below and check the app there.
+4. **Production:** Supabase's GitHub integration appears to apply new migrations when a PR merges to `main`, but this isn't confirmed yet. Before running anything by hand, check the project's migration history in the dashboard, so nothing is applied twice.
 5. **Update** `lib/types/database.ts`, and commit it with the migration.
 
-Never add `--linked` to `db reset`: it erases the linked project.
+These commands use the local database unless you add `--remote`. Never add it to `db reset` for production: it erases the project.
+
+### Staging
+
+Staging is a separate Supabase project with made-up data only. Local development (`.env.local`) and Vercel previews should use its URL and key; production's belong only in Vercel's Production environment. Free projects pause after about a week of low activity, so it may need resuming in the dashboard first.
+
+**Apply migrations.** Copy the **Session pooler** string from **Connect** in the staging project, leaving the password placeholder in it. Run the `read` lines one at a time in zsh; they keep the password out of your shell history. The password must be letters and numbers only.
+
+```bash
+read -s "PW?Staging database password: "
+read "URL?Staging session pooler string: "
+npx supabase@3.8.0 db push --dry-run --remote="${URL/\[*\]/$PW}"
+```
+
+If the preview lists only the migrations you expect, apply them and clear the password:
+
+```bash
+npx supabase@3.8.0 db push --remote="${URL/\[*\]/$PW}"
+unset PW URL
+```
+
+**Add test data.** Add your email to `allowed_users` in the SQL editor, sign in to the app once, then follow the comment at the top of `supabase/staging-data.sql`.
+
+**Start over**, for example after abandoning a branch whose migration was already applied. From `main`, run the two `read` lines again, run `echo $URL`, and check that the project ID after `postgres.` matches the one in the staging dashboard's address. Only then run the command below. It erases everything in that project, so afterwards add the test data again as above.
+
+```bash
+npx supabase@3.8.0 db reset --remote="${URL/\[*\]/$PW}"
+```
 
 ---
 
