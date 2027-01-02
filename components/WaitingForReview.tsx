@@ -5,7 +5,7 @@ import { WineTypeBadge } from '@/components/WineTypeBadge'
 import { formatRelativeTime } from '@/lib/format/relative-time'
 import type { WaitingForReview as Waiting } from '@/lib/supabase/queries'
 
-// Wines the other person has reviewed and you haven't (#142). Hidden when
+// Wines another member has reviewed and you haven't (#142). Hidden when
 // there are none, so it never sits on the dashboard as an empty card.
 export function WaitingForReview({ waiting: { wines, hasMore } }: { waiting: Waiting }) {
   if (wines.length === 0) return null

@@ -42,7 +42,7 @@ export function RemoveEntryButton({ id, wineName, onRemoved }: RemoveEntryButton
         <AlertDialogHeader>
           <AlertDialogTitle>Remove {wineName}?</AlertDialogTitle>
           <AlertDialogDescription>
-            This takes it off the Want to Try list for both of you. You&apos;ll have a few seconds to undo.
+            This takes it off the Want to Try list for everyone. You&apos;ll have a few seconds to undo.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

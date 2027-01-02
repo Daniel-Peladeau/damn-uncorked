@@ -15,7 +15,7 @@ export default function SignInPage() {
         <Suspense>
           <SignInForm />
         </Suspense>
-        <p className="text-center text-xs text-muted-foreground">Private — Dan & Madison only</p>
+        <p className="text-center text-xs text-muted-foreground">Invite-only</p>
       </div>
     </div>
   )

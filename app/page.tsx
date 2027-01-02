@@ -68,7 +68,7 @@ export default async function Home() {
       </main>
 
       <footer className="px-6 py-6 text-center text-xs text-muted-foreground sm:px-10">
-        Private — Dan &amp; Madison only
+        Invite-only
       </footer>
     </div>
   )

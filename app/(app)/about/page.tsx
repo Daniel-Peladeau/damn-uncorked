@@ -94,8 +94,9 @@ export default function AboutPage() {
         <div className="rounded-lg border border-border bg-card p-8">
           <h2 className="mb-4 text-2xl font-bold text-foreground">Privacy</h2>
           <p>
-            Your wine collection is private. All data is stored securely and
-            only you can access your logged wines and ratings.
+            DamnUncorked is invite-only. Signed-in members share one wine
+            collection and can read each other&apos;s reviews, including notes
+            and prices. None of it is visible unless you&apos;re signed in.
           </p>
         </div>
       </div>

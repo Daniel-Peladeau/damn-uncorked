@@ -199,12 +199,12 @@ export async function getValueInsights(currency: Currency = DEFAULT_CURRENCY): P
   }
 }
 
-// Dashboard activity (#142). Both RPCs are SECURITY INVOKER; RLS lets either
-// user read every vintage and review, which is what a shared feed needs.
+// Dashboard activity (#142). Both RPCs are SECURITY INVOKER; RLS lets every
+// member read every vintage and review, which is what a shared feed needs.
 const RECENT_ACTIVITY_LIMIT = 10
 export const WAITING_LIMIT = 20
-// Shown when the other person has no profile row yet.
-const PARTNER_FALLBACK_NAME = 'Your partner'
+// Shown when another member has no profile row yet.
+const MEMBER_FALLBACK_NAME = 'Another member'
 
 export type ActivityEvent = {
   kind: 'added' | 'reviewed' | 'edited'
@@ -250,7 +250,7 @@ export async function getRecentActivity(): Promise<ActivityEvent[]> {
     return {
       kind: row.kind === 'added' ? 'added' : row.edited ? 'edited' : 'reviewed',
       occurredAt: row.occurred_at,
-      actorName: isMe ? 'You' : (names.get(row.actor_id) ?? PARTNER_FALLBACK_NAME),
+      actorName: isMe ? 'You' : (names.get(row.actor_id) ?? MEMBER_FALLBACK_NAME),
       isMe,
       vintageId: row.vintage_id,
       // The generated types say non-null, but vintage_year is nullable.
@@ -267,7 +267,7 @@ export type WaitingForReview = {
   hasMore: boolean
 }
 
-// Vintages the other person has reviewed and the caller hasn't, newest first.
+// Vintages another member has reviewed and the caller hasn't, newest first.
 export async function getWaitingForReview(): Promise<WaitingForReview> {
   const empty: WaitingForReview = { wines: [], hasMore: false }
   const user = await getCurrentUser()
@@ -293,7 +293,7 @@ export async function getWaitingForReview(): Promise<WaitingForReview> {
       name: row.wine_name,
       winery: (row.winery_name as string | null) ?? null,
       type: row.wine_type,
-      reviewerName: names.get(row.reviewer_id) ?? PARTNER_FALLBACK_NAME,
+      reviewerName: names.get(row.reviewer_id) ?? MEMBER_FALLBACK_NAME,
       // Postgres numeric can arrive as a string.
       overall: overall === null ? null : Number(overall),
       reviewedAt: (row.reviewed_at as string | null) ?? null,

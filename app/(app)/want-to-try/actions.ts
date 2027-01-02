@@ -51,7 +51,7 @@ export async function loadMoreWantToTry(cursor: string): Promise<WantToTryPage> 
   }
 }
 
-// Either person can remove any entry — it's one shared list. Called directly
+// Any member can remove any entry — it's one shared list. Called directly
 // once the undo window in lib/undoable-delete.ts has passed (#138).
 export async function removeWantToTry(id: string): Promise<RemoveWantToTryState> {
   if (!isUuid(id)) return { error: GENERIC_ERROR }
@@ -63,7 +63,7 @@ export async function removeWantToTry(id: string): Promise<RemoveWantToTryState>
   if (!user) return { error: 'You must be signed in to remove a wine.' }
 
   // .select('id') tells a real delete apart from a zero-row no-op (already
-  // removed by the other person, or blocked by RLS).
+  // removed by someone else, or blocked by RLS).
   const { data, error } = await supabase.from('want_to_try').delete().eq('id', id).select('id')
   if (error) {
     logError('Failed to remove want-to-try entry', error, { id })

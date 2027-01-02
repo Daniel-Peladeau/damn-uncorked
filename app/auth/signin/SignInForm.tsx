@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
 const errorMessages: Record<string, string> = {
-  not_allowed: 'This email address is not authorized to access DamnUncorked.',
+  not_allowed: "This email isn't on the invite list. Use the address you were invited with.",
   auth_failed: 'Sign-in failed. Please try again.',
 }
 
@@ -45,7 +45,7 @@ export default function SignInForm() {
     })
     setLoading(false)
     // An unknown email comes back as a "signups not allowed" error. Show the
-    // same "check your email" screen as a real send so the form doesn't
+    // same confirmation screen as a real send so the form doesn't
     // reveal which addresses have accounts.
     if (!error || error.code === 'otp_disabled' || error.code === 'signup_disabled') {
       setMagicLinkSent(true)
@@ -59,7 +59,7 @@ export default function SignInForm() {
   if (magicLinkSent) {
     return (
       <div className="rounded-lg bg-primary/10 p-4 text-center text-sm text-foreground">
-        Check your email — a sign-in link is on its way.
+        If this email has an account, a link is on its way. First time here? Use Google.
       </div>
     )
   }

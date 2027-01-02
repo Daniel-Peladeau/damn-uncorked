@@ -13,7 +13,7 @@ export default async function WantToTryPage() {
     <div className="space-y-8">
       <PageHeader
         title="Want to Try"
-        description="Bottles you've spotted but haven't opened yet — shared between you both"
+        description="Bottles you've spotted but haven't opened yet. Everyone here shares this list."
       />
       <div className="max-w-3xl space-y-8">
         <QuickAddForm />
