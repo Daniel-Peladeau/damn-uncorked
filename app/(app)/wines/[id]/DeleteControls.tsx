@@ -82,8 +82,8 @@ export function DeleteWineButton({ vintageId, wineName }: { vintageId: string; w
         <AlertDialogHeader>
           <AlertDialogTitle>Delete {wineName}?</AlertDialogTitle>
           <AlertDialogDescription>
-            This removes this wine and every review of it, including the other person&apos;s. You&apos;ll have a few
-            seconds to undo.
+            This removes this wine and every review of it, including other people&apos;s. You&apos;ll have a few seconds
+            to undo.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

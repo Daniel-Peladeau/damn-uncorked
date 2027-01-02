@@ -90,7 +90,7 @@ export default async function WinesPage({ searchParams }: WinesPageProps) {
             </Button>
           }
         >
-          Log the next bottle you open together and your collection starts here.
+          Log the next bottle you open and your collection starts here.
         </EmptyState>
       ) : wines.length === 0 ? (
         <p className="text-muted-foreground">

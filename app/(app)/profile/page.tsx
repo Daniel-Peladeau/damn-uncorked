@@ -16,7 +16,7 @@ export default async function ProfilePage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader title="Profile" description="How you appear to each other across DamnUncorked." />
+      <PageHeader title="Profile" description="How other members see you." />
 
       <div className="max-w-2xl space-y-6 rounded-lg border border-border bg-card p-8">
         <div className="flex items-center gap-4">
@@ -39,7 +39,7 @@ export default async function ProfilePage() {
         <div className="space-y-1">
           <h2 className="font-heading text-xl text-foreground">Your data</h2>
           <p className="text-sm text-muted-foreground">
-            Download every review you&apos;ve both logged, with its wine details, as a CSV file for a backup or a spreadsheet.
+            Download every review you can see, with its wine details, as a CSV file for a backup or a spreadsheet.
           </p>
         </div>
         {/* A plain anchor, not next/link: a file download shouldn't prefetch or

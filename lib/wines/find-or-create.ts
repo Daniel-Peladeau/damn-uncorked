@@ -42,7 +42,7 @@ export type LookupResult<Row> = { data: Row | null; error: PostgrestError | null
 // vintages and wine_grapes, the second insert then fails its unique
 // constraint and that save shows the generic error. grapes.name is unique
 // only case-sensitively, so "Merlot" and "merlot" racing could still insert
-// two rows. With only two users this is unlikely enough to accept. Every
+// two rows. With so few users this is unlikely enough to accept. Every
 // lookup site uses `.limit(1)` so that, if a duplicate ever does exist,
 // resolution degrades to "pick one" instead of `.maybeSingle()`
 // hard-erroring on >1 rows and permanently breaking every future lookup for

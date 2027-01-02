@@ -74,8 +74,8 @@ export default async function WineDetailPage({ params }: WineDetailPageProps) {
   const grapes = wine.wine_grapes.map((wg) => wg.grapes.name)
 
   // Every allowed user can read every review for a vintage (that's the whole
-  // point — Dan and Madison each log independent reviews of the same
-  // bottle), so this is intentionally not filtered to the current user.
+  // point — members each log independent reviews of the same bottle), so
+  // this is intentionally not filtered to the current user.
   const { data: reviews, error: reviewsError } = await supabase
     .from('reviews')
     .select(

@@ -95,16 +95,16 @@ export function ReviewCard({
   )
 }
 
-// Shown beside your own review until the other person logs theirs; the
+// Shown beside your own review until another member logs theirs; the
 // side-by-side comparison takes over once both exist.
 export function WaitingReviewCard({ className }: { className?: string }) {
   return (
     <div
       className={`flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border p-6 text-center ${className ?? ''}`}
     >
-      <p className="font-heading text-lg text-foreground">No second review yet</p>
+      <p className="font-heading text-lg text-foreground">No other reviews yet</p>
       <p className="max-w-xs text-sm text-muted-foreground">
-        Once you&apos;ve both rated this bottle, your scores appear side by side here.
+        When someone else rates this bottle, you can compare scores here.
       </p>
     </div>
   )

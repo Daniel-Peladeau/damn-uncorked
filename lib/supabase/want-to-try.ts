@@ -28,7 +28,7 @@ const WANT_TO_TRY_COLUMNS = 'id, wine_name, winery, vintage, wine_type, region, 
 
 const PAGE_SIZE = 50
 
-// Shared list (#141): both people see every entry, newest first, one page at a
+// Shared list (#141): every member sees every entry, newest first, one page at a
 // time. RLS limits reads to allowlisted users.
 export async function getWantToTryPage(after: WantToTryCursor | null = null): Promise<WantToTryPage> {
   const supabase = await createClient()

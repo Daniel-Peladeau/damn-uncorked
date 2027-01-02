@@ -2,7 +2,7 @@
 
 # 🍾 DamnUncorked
 
-**A private wine logging, rating & discovery site for Dan & Madison**
+**A private wine logging, rating & discovery site for a small, invite-only group**
 
 ![Next.js](https://img.shields.io/badge/Next.js_16-black?style=for-the-badge&logo=next.js&logoColor=white)
 ![React](https://img.shields.io/badge/React_19-61DAFB?style=for-the-badge&logo=react&logoColor=black)
@@ -20,7 +20,7 @@
 - 🍷 **Wine logging** — record every bottle with winery, vintage, type, and grape varieties (blends with percentages supported); edit or delete a wine after the fact
 - 🖼️ **Label photos** — a bottle photo is looked up automatically from [Open Food Facts](https://world.openfoodfacts.org) when you log a wine
 - ⭐ **Multi-criteria ratings** — score appearance, nose, palate, finish, and value independently, plus an overall 1–10
-- 👥 **Independent reviews** — Dan and Madison each log, edit, or delete their own take on the same bottle, with combined scores shown side by side
+- 👥 **Independent reviews** — members each log, edit, or delete their own take on the same bottle, with combined scores shown side by side
 - 📊 **Dashboard** — your top wines and running stats (total logged, average rating, would-buy-again count)
 - 🔎 **Search, filter & sort** — find wines by name, winery, region, grape, or type; filter chips for type, would-buy-again, and review status; sort by rating, vintage, or date added
 - ⌘ **Command palette** — press <kbd>⌘K</kbd> / <kbd>Ctrl K</kbd> anywhere for global search and quick navigation
@@ -113,7 +113,7 @@ Supabase Postgres with the **PostGIS** extension enabled. The schema is built fr
 
 | Table | Purpose |
 |---|---|
-| `allowed_users` | Email allowlist (Dan + Madison) |
+| `allowed_users` | Email allowlist of invited members |
 | `wineries` | Name, region, country, website, notes, PostGIS `geography(POINT)` |
 | `grapes` | Grape varieties and color |
 | `wines` | An abstract wine product, linked to a winery |
@@ -203,8 +203,7 @@ damn-uncorked/
 ├── docs/                 # Architecture diagram
 ├── public/               # Static assets
 ├── proxy.ts              # Auth guard (Next.js 16's replacement for middleware.ts)
-├── BACKLOG.md            # Live roadmap / task tracker
-└── CLAUDE.md             # AI assistant conventions (read this first)
+└── BACKLOG.md            # Live roadmap / task tracker
 ```
 
 ---
@@ -231,12 +230,12 @@ Reviews also capture tasting notes, food pairing, occasion, and whether you'd bu
 - Never push to `main` — use `feat/…`, `fix/…`, or `chore/…` branches and open a PR
 - Conventional commit messages (`feat: add wine entry form`)
 - Squash-merge after CI passes, then delete the branch
-- See [`CLAUDE.md`](CLAUDE.md) for full conventions and [`BACKLOG.md`](BACKLOG.md) for what's next
+- See [`BACKLOG.md`](BACKLOG.md) for what's next
 
 ---
 
 <div align="center">
 
-Made with 🍾 by Dan & Madison
+Made with 🍾
 
 </div>

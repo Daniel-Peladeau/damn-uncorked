@@ -12,7 +12,7 @@ function verbFor({ kind, isMe }: ActivityEvent): string {
   return isMe ? 'updated your review of' : 'updated their review of'
 }
 
-// The latest wines logged and reviews posted by either person (#142).
+// The latest wines logged and reviews posted by any member (#142).
 export function RecentActivity({ events }: { events: ActivityEvent[] }) {
   return (
     <section aria-labelledby="activity-heading">
@@ -21,7 +21,7 @@ export function RecentActivity({ events }: { events: ActivityEvent[] }) {
       </h2>
       {events.length === 0 ? (
         <EmptyState icon={Activity} title="Nothing yet" headingLevel="h3">
-          Wines either of you log or review will show up here.
+          Wines you and other members log or review will show up here.
         </EmptyState>
       ) : (
         <ol className="divide-y divide-border rounded-lg border border-border bg-card px-6">
